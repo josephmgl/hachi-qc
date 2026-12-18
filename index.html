@@ -378,6 +378,19 @@
       "中野luxe": "Nakano Luxe"
     };
 
+    function formatJstDateTime(date = new Date()) {
+      return new Intl.DateTimeFormat("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).format(date);
+    }
+
     function applyUrlParams() {
       const urlParams = new URLSearchParams(window.location.search);
       const rawP = (urlParams.get("p") || "").trim();
@@ -436,7 +449,7 @@
 
     function saveDraft() {
       try {
-        draftState.updatedAt = new Date().toLocaleString("ja-JP", { hour12: false });
+        draftState.updatedAt = formatJstDateTime();
         localStorage.setItem(STORAGE_DRAFT, JSON.stringify(draftState));
       } catch {
         // Ignore storage quota errors
@@ -719,7 +732,7 @@
       const uniqueIssuesJp = [...new Set(allIssuesJp)].filter(Boolean);
       const uniqueStrengthsJp = [...new Set(allStrengthsJp)].filter(Boolean);
 
-      const dateStr = new Date().toLocaleString("ja-JP", { hour12: false });
+      const dateStr = formatJstDateTime();
       const statusMn = finalScore >= 90 ? "✅ Тэнцсэн (Маш сайн)" : finalScore >= 75 ? "⚠️ Хэвийн (Бага засвар)" : "❌ Дахин цэвэрлэх шаардлагатай";
       const statusJp = finalScore >= 90 ? "✅ 合格（非常に良好）" : finalScore >= 75 ? "⚠️ 概ね良好（軽微な修正）" : "❌ 再清掃が必要";
 
@@ -746,6 +759,7 @@
         `🗂 Хэсэг: ${area}`,
         `📊 Оноо: ${finalScore}% (${statusMn})`,
         `🖼 Зураг: ${total} ширхэг`,
+        `🕒 Огноо, цаг: ${dateStr}`,
         ``,
         `⚠️ Засах зүйлс:`,
         uniqueIssuesMn.length ? uniqueIssuesMn.map((x) => `• ${x}`).join("\n") : "• Ноцтой алдаа илэрсэнгүй.",
@@ -760,6 +774,7 @@
         `🗂 対象: ${areaJp}`,
         `📊 スコア: ${finalScore}%（${statusJp}）`,
         `🖼 写真: ${total}枚`,
+        `🕒 日時: ${dateStr}`,
         ``,
         `⚠️ 改善が必要な点:`,
         uniqueIssuesJp.length ? uniqueIssuesJp.map((x) => `・${x}`).join("\n") : "・重大な不備はありません。",
