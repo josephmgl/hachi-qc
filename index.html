@@ -409,7 +409,7 @@
       <input id="apiKeyInput" type="password" placeholder="AIza..." />
       <label for="modelSelect" style="margin-top: 10px;">Загвар (Model)</label>
       <select id="modelSelect">
-        <option value="gemini-2.5-flash">gemini-2.5-flash (Хурдан, хэмнэлттэй)</option>
+        <option value="gemini-3.5-flash-lite">gemini-2.5-flash (Хурдан, хэмнэлттэй)</option>
         <option value="gemini-2.5-pro">gemini-2.5-pro (Өндөр нарийвчлалтай)</option>
       </select>
       <div class="row-actions" style="margin-top: 16px; justify-content: flex-end;">
@@ -468,7 +468,7 @@
 
     function openSettings() {
       apiKeyInput.value = localStorage.getItem(STORAGE_KEY) || "";
-      modelSelect.value = localStorage.getItem(STORAGE_MODEL) || "gemini-2.5-flash";
+      modelSelect.value = localStorage.getItem(STORAGE_MODEL) || "gemini-3.5-flash-lite";
       settingsModal.style.display = "flex";
     }
 
@@ -666,7 +666,7 @@
     runAuditBtn.addEventListener("click", async () => {
       hideError();
       const apiKey = (localStorage.getItem(STORAGE_KEY) || "").trim();
-      const model = localStorage.getItem(STORAGE_MODEL) || "gemini-2.5-flash";
+      const model = localStorage.getItem(STORAGE_MODEL) || "gemini-3.5-flash-lite";
       if (!apiKey) {
         openSettings();
         showError("Эхлээд баруун дээд ⚙️ API товч дээр дарж Gemini API Key-ээ хадгална уу.");
