@@ -48,14 +48,13 @@
     }
     .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
     .brand-sub { font-size: 11px; color: var(--muted); }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
-    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); display: inline-block; }
-    .status-dot.ready { background: var(--ok); }
-    .icon-btn {
-      background: var(--surface-2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px;
-      padding: 8px 11px; font-size: 13px; cursor: pointer;
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--muted);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 10px;
     }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
     .container { max-width: 720px; margin: 0 auto; padding: 16px; }
     .card {
       background: var(--surface); border: 1px solid var(--border);
@@ -68,12 +67,12 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-    select, input[type="password"], input[type="text"] {
+    select {
       width: 100%; background: var(--surface-2); color: var(--text);
       border: 1px solid var(--border); border-radius: 10px;
       padding: 10px 12px; font-size: 14px; outline: none;
     }
-    select:focus, input:focus { border-color: var(--gold); }
+    select:focus { border-color: var(--gold); }
     .upload-zone {
       display: block; border: 1.5px dashed var(--border); border-radius: 14px;
       padding: 18px 14px; text-align: center; background: rgba(255, 255, 255, 0.015);
@@ -135,11 +134,6 @@
       background: var(--surface-2); border: 1px solid var(--border);
       border-radius: 12px; padding: 12px; font-size: 13px; white-space: pre-wrap; margin-top: 8px;
     }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
-    }
-    .modal { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
     .history-item {
       padding: 10px 12px; border-radius: 10px; background: var(--surface-2);
       border: 1px solid var(--border); margin-bottom: 8px;
@@ -157,9 +151,9 @@
         <div class="brand-sub">ハチ株式会社 • Багц чанар шалгагч</div>
       </div>
     </div>
-    <div class="header-actions">
-      <span id="apiDot" class="status-dot" title="API Key төлөв"></span>
-      <button class="icon-btn" id="openSettingsBtn" type="button">⚙️ API</button>
+    <div class="status-badge">
+      <span class="status-dot"></span>
+      <span>Бэлэн</span>
     </div>
   </header>
 
@@ -268,29 +262,9 @@
     </section>
   </main>
 
-  <div class="modal-backdrop" id="settingsModal">
-    <div class="modal">
-      <h2 style="margin: 0 0 10px; font-size: 16px; color: var(--gold);">⚙️ Gemini API тохиргоо</h2>
-      <p style="margin: 0 0 12px; font-size: 12px; color: var(--muted);">
-        API түлхүүр таны төхөөрөмжийн хөтөч (localStorage) дээр л хадгалагдана. GitHub болон бусдад харагдахгүй.
-      </p>
-      <label for="apiKeyInput">Gemini API Key</label>
-      <input id="apiKeyInput" type="password" placeholder="AIza..." />
-      <label for="modelSelect" style="margin-top: 10px;">Загвар (Model)</label>
-      <select id="modelSelect">
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Хурдан, хэмнэлттэй)</option>
-        <option value="gemini-2.5-pro">gemini-2.5-pro (Өндөр нарийвчлалтай)</option>
-      </select>
-      <div class="row-actions" style="margin-top: 16px; justify-content: flex-end;">
-        <button class="btn-secondary" id="closeSettingsBtn" type="button">Хаах</button>
-        <button class="btn-primary" id="saveSettingsBtn" type="button" style="width: auto; padding: 9px 16px; font-size: 13px;">Хадгалах</button>
-      </div>
-    </div>
-  </div>
-
   <script>
-    const STORAGE_KEY = "hachi_qc_api_key";
-    const STORAGE_MODEL = "hachi_qc_model";
+    const WORKER_URL = "https://hachi-qc-proxy.josephmgl.workers.dev";
+    const DEFAULT_MODEL = "gemini-3.5-flash-lite";
     const STORAGE_HISTORY = "hachi_qc_history";
     const MAX_PHOTOS = 50;
     const BATCH_SIZE = 8;
@@ -299,14 +273,6 @@
     let currentLineLang = "jp";
     let lastReportMn = "";
     let lastReportJp = "";
-
-    const apiDot = document.getElementById("apiDot");
-    const openSettingsBtn = document.getElementById("openSettingsBtn");
-    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
-    const saveSettingsBtn = document.getElementById("saveSettingsBtn");
-    const settingsModal = document.getElementById("settingsModal");
-    const apiKeyInput = document.getElementById("apiKeyInput");
-    const modelSelect = document.getElementById("modelSelect");
 
     const propertySelect = document.getElementById("propertySelect");
     const areaSelect = document.getElementById("areaSelect");
@@ -343,29 +309,6 @@
 
     langJpBtn.addEventListener("click", () => { currentLineLang = "jp"; updateLineReportView(); });
     langMnBtn.addEventListener("click", () => { currentLineLang = "mn"; updateLineReportView(); });
-
-    function updateApiStatus() {
-      const key = (localStorage.getItem(STORAGE_KEY) || "").trim();
-      apiDot.classList.toggle("ready", key.length > 10);
-    }
-
-    function openSettings() {
-      apiKeyInput.value = localStorage.getItem(STORAGE_KEY) || "";
-      modelSelect.value = localStorage.getItem(STORAGE_MODEL) || "gemini-3.5-flash-lite";
-      settingsModal.style.display = "flex";
-    }
-
-    openSettingsBtn.addEventListener("click", openSettings);
-    closeSettingsBtn.addEventListener("click", () => { settingsModal.style.display = "none"; });
-    settingsModal.addEventListener("click", (e) => {
-      if (e.target === settingsModal) settingsModal.style.display = "none";
-    });
-    saveSettingsBtn.addEventListener("click", () => {
-      localStorage.setItem(STORAGE_KEY, apiKeyInput.value.trim());
-      localStorage.setItem(STORAGE_MODEL, modelSelect.value);
-      settingsModal.style.display = "none";
-      updateApiStatus();
-    });
 
     function showError(msg) {
       errorBox.textContent = msg;
@@ -475,7 +418,7 @@
       });
     }
 
-    async function analyzeBatch(apiKey, model, property, area, batchIndex, totalBatches, compressedImages) {
+    async function analyzeBatch(property, area, batchIndex, totalBatches, compressedImages) {
       const prompt = [
         "Та бол Токиогийн зочид буудал болон минпакү өрөөний цэвэрлэгээний чанар шалгагч (Hachi QC).",
         `Обьект: ${property}`,
@@ -490,13 +433,15 @@
         parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
       });
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
+      const res = await fetch(WORKER_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { responseMimeType: "application/json" }
+          model: DEFAULT_MODEL,
+          payload: {
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: "application/json" }
+          }
         })
       });
 
@@ -538,13 +483,6 @@
 
     runAuditBtn.addEventListener("click", async () => {
       hideError();
-      const apiKey = (localStorage.getItem(STORAGE_KEY) || "").trim();
-      const model = localStorage.getItem(STORAGE_MODEL) || "gemini-3.5-flash-lite";
-      if (!apiKey) {
-        openSettings();
-        showError("Эхлээд баруун дээд ⚙️ API товч дээр дарж Gemini API Key-ээ хадгална уу.");
-        return;
-      }
 
       const property = propertySelect.value;
       const propertyJp = propertySelect.options[propertySelect.selectedIndex].dataset.jp || property;
@@ -577,7 +515,7 @@
           progressText.textContent = `Багц ${b + 1}/${totalBatches} — AI шалгаж байна...`;
           progressFill.style.width = `${Math.round(((b + 0.7) / totalBatches) * 100)}%`;
 
-          const batchResult = await analyzeBatch(apiKey, model, property, area, b + 1, totalBatches, compressed);
+          const batchResult = await analyzeBatch(property, area, b + 1, totalBatches, compressed);
           if (typeof batchResult.score === "number") scores.push(batchResult.score);
           if (Array.isArray(batchResult.issues_mn)) allIssuesMn.push(...batchResult.issues_mn);
           if (Array.isArray(batchResult.strengths_mn)) allStrengthsMn.push(...batchResult.strengths_mn);
@@ -671,7 +609,6 @@
       window.open(url, "_blank");
     });
 
-    updateApiStatus();
     renderHistory();
   </script>
 </body>
