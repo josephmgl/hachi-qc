@@ -15,7 +15,6 @@
       --text: #f5f5f7;
       --muted: #9e9ea8;
       --ok: #2ecc71;
-      --warn: #f39c12;
       --bad: #e74c3c;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -48,6 +47,7 @@
     }
     .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
     .brand-sub { font-size: 11px; color: var(--muted); }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); display: inline-block; }
     .container { max-width: 720px; margin: 0 auto; padding: 16px; }
     .card {
       background: var(--surface); border: 1px solid var(--border);
@@ -73,16 +73,6 @@
     }
     .upload-zone:hover { border-color: var(--gold); background: var(--gold-dim); }
     .upload-zone p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
-    .privacy-note {
-      margin: 10px 0 0; font-size: 11px; color: var(--muted);
-      background: rgba(229, 184, 59, 0.08); border: 1px solid rgba(229, 184, 59, 0.25);
-      border-radius: 8px; padding: 7px 10px;
-    }
-    .qr-badge {
-      margin-top: 10px; padding: 7px 10px; border-radius: 8px;
-      background: rgba(46, 204, 113, 0.12); border: 1px solid rgba(46, 204, 113, 0.35);
-      color: #a9f0c5; font-size: 12px; display: none;
-    }
     .thumbs { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
     .thumb-wrap { position: relative; aspect-ratio: 1 / 1; border-radius: 9px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); }
     .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -154,6 +144,7 @@
         <div class="brand-sub">ハチ株式会社 • Багц чанар шалгагч</div>
       </div>
     </div>
+    <span class="status-dot" title="Proxy холбогдсон"></span>
   </header>
 
   <main class="container">
@@ -163,15 +154,21 @@
         <div>
           <label for="propertySelect">Обьект (Токио)</label>
           <select id="propertySelect">
-            <option value="Шимомарүко (Shimomaruko)" data-jp="下丸子（Shimomaruko）">Шимомарүко (Shimomaruko)</option>
-            <option value="Нишиогикүбо (Nishiogikubo)" data-jp="西荻窪（Nishiogikubo）">Нишиогикүбо (Nishiogikubo)</option>
-            <option value="Кагуразака (Kagurazaka)" data-jp="神楽坂（Kagurazaka）">Кагуразака (Kagurazaka)</option>
-            <option value="Акебонобаши (Akebonobashi)" data-jp="曙橋（Akebonobashi）">Акебонобаши (Akebonobashi)</option>
-            <option value="Оомори (Oomori)" data-jp="大森（Oomori）">Оомори (Oomori)</option>
-            <option value="Асакүса SKY (Asakusa SKY)" data-jp="浅草SKY（Asakusa SKY）">Асакүса SKY (Asakusa SKY)</option>
-            <option value="Накано Luxe (Nakano Luxe)" data-jp="中野Luxe（Nakano Luxe）">Накано Luxe (Nakano Luxe)</option>
-            <option value="Шибадаймон / Даймон (Shibadaimon / Daimon)" data-jp="芝大門／大門">Шибадаймон / Даймон</option>
-            <option value="Бусад обьект" data-jp="その他物件">Бусад обьект</option>
+            <option value="Kagurazaka" data-jp="神楽坂">Kagurazaka</option>
+            <option value="Oomori" data-jp="大森">Oomori</option>
+            <option value="Nishiogikubo" data-jp="西荻窪（Lafitte）">Nishiogikubo</option>
+            <option value="Asakusa" data-jp="浅草SKY">Asakusa</option>
+            <option value="AsakusaSky Luxe" data-jp="浅草Sky Luxe">AsakusaSky Luxe</option>
+            <option value="Narihira" data-jp="業平（Camo Tokyo）">Narihira</option>
+            <option value="Monzen-Nakacho" data-jp="門前仲町（Monzen Prime）">Monzen-Nakacho</option>
+            <option value="Conforia Liv" data-jp="コンフォリアリブ">Conforia Liv</option>
+            <option value="Shimomaruko" data-jp="下丸子">Shimomaruko</option>
+            <option value="Shibadaimon" data-jp="芝大門">Shibadaimon</option>
+            <option value="Akebonobashi" data-jp="曙橋（Hakoru）">Akebonobashi</option>
+            <option value="House Cleaning" data-jp="ハウスクリーニング">House Cleaning</option>
+            <option value="Gotokuji" data-jp="豪徳寺">Gotokuji</option>
+            <option value="Goten" data-jp="Goten">Goten</option>
+            <option value="Nakano Luxe" data-jp="中野Luxe">Nakano Luxe</option>
           </select>
         </div>
         <div>
@@ -186,10 +183,9 @@
         </div>
       </div>
       <div style="margin-top: 10px;">
-        <label for="roomInput">Өрөө / Нэгж (QR-аас автоматаар бөглөгдөнө)</label>
-        <input id="roomInput" type="text" placeholder="Жишээ: 101, 2F, FULL" />
+        <label for="roomInput">Өрөө / Давхар / Хэсэг (QR-аас автоматаар бөглөгдөнө)</label>
+        <input id="roomInput" type="text" placeholder="Жишээ: Lafitte 101, 3F, Shimomaruko CA, FULL..." />
       </div>
-      <div id="qrBadge" class="qr-badge"></div>
     </section>
 
     <section class="card">
@@ -197,11 +193,8 @@
       <input id="photoInput" type="file" accept="image/*" multiple hidden />
       <label class="upload-zone" id="uploadZone" for="photoInput">
         <div style="font-size: 20px; font-weight: 700; color: var(--gold);">+ Зургууд сонгох</div>
-        <p>8 зурагтай багц болгон автоматаар шалгаж, 1 нэгдсэн тайлан гаргана (max 1024px шахалт)</p>
+        <p>Цэвэрлэгээ дууссаны дараах (after) зургуудыг оруулна уу • 8 зурагтай багц</p>
       </label>
-      <div class="privacy-note">
-        ⚠️ Анхаар: Зочны хувийн эд зүйлс, паспорт, нэр хаягтай зураг оруулахгүй байхыг анхаарна уу. Зөвхөн цэвэрлэсэн хоосон өрөөний зураг сонгоно уу.
-      </div>
 
       <div class="row-actions">
         <span id="photoCountLabel" style="font-size: 13px; color: var(--muted);">0 зураг сонгогдсон</span>
@@ -270,9 +263,9 @@
   </main>
 
   <script>
-    const WORKER_URL = "https://hachi-qc-proxy.josephmgl.workers.dev";
+    const PROXY_URL = "https://hachi-qc-proxy.josephmgl.workers.dev";
+    const DEFAULT_MODEL = "gemini-3.5-flash-lite";
     const STORAGE_HISTORY = "hachi_qc_history";
-    const PREFERRED_MODEL = "gemini-3.5-flash-lite";
     const MAX_PHOTOS = 50;
     const BATCH_SIZE = 8;
 
@@ -284,7 +277,6 @@
     const propertySelect = document.getElementById("propertySelect");
     const areaSelect = document.getElementById("areaSelect");
     const roomInput = document.getElementById("roomInput");
-    const qrBadge = document.getElementById("qrBadge");
     const photoInput = document.getElementById("photoInput");
     const uploadZone = document.getElementById("uploadZone");
     const photoCountLabel = document.getElementById("photoCountLabel");
@@ -310,42 +302,77 @@
     const historyList = document.getElementById("historyList");
     const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
-    function applyQrParams() {
-      const params = new URLSearchParams(window.location.search);
-      const p = (params.get("p") || "").trim();
-      const r = (params.get("r") || "").trim();
-      if (!p && !r) return;
+    const PROPERTY_ALIASES = {
+      "kagurazaka": "Kagurazaka",
+      "神楽坂": "Kagurazaka",
+      "oomori": "Oomori",
+      "大森": "Oomori",
+      "nishiogikubo": "Nishiogikubo",
+      "西荻窪": "Nishiogikubo",
+      "lafitte": "Nishiogikubo",
+      "asakusa": "Asakusa",
+      "asakusasky": "Asakusa",
+      "浅草": "Asakusa",
+      "asakusasky luxe": "AsakusaSky Luxe",
+      "asakusa sky luxe": "AsakusaSky Luxe",
+      "narihira": "Narihira",
+      "camo tokyo": "Narihira",
+      "業平": "Narihira",
+      "monzen-nakacho": "Monzen-Nakacho",
+      "monzen nakacho": "Monzen-Nakacho",
+      "monzen prime": "Monzen-Nakacho",
+      "門前仲町": "Monzen-Nakacho",
+      "conforia liv": "Conforia Liv",
+      "conforia": "Conforia Liv",
+      "コンフォリアリブ": "Conforia Liv",
+      "shimomaruko": "Shimomaruko",
+      "下丸子": "Shimomaruko",
+      "shibadaimon": "Shibadaimon",
+      "daimon": "Shibadaimon",
+      "芝大門": "Shibadaimon",
+      "akebonobashi": "Akebonobashi",
+      "hakoru": "Akebonobashi",
+      "曙橋": "Akebonobashi",
+      "house cleaning": "House Cleaning",
+      "ハウスクリーニング": "House Cleaning",
+      "gotokuji": "Gotokuji",
+      "daimon gotokuji": "Gotokuji",
+      "豪徳寺": "Gotokuji",
+      "goten": "Goten",
+      "nakano luxe": "Nakano Luxe",
+      "中野luxe": "Nakano Luxe"
+    };
 
-      let matchedLabel = "";
-      if (p) {
-        const pLower = p.toLowerCase();
-        const options = Array.from(propertySelect.options);
-        const match = options.find((opt) =>
-          opt.value.toLowerCase().includes(pLower) ||
-          (opt.dataset.jp || "").toLowerCase().includes(pLower) ||
-          opt.textContent.toLowerCase().includes(pLower)
-        );
-        if (match) {
-          propertySelect.value = match.value;
-          matchedLabel = match.textContent;
-        } else {
-          const customOpt = document.createElement("option");
-          customOpt.value = p;
-          customOpt.dataset.jp = p;
-          customOpt.textContent = p;
-          propertySelect.insertBefore(customOpt, propertySelect.firstChild);
-          propertySelect.value = p;
-          matchedLabel = p;
+    function applyUrlParams() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const rawP = (urlParams.get("p") || "").trim();
+      const rawR = (urlParams.get("r") || "").trim();
+
+      if (rawP) {
+        const key = rawP.toLowerCase();
+        const targetValue = PROPERTY_ALIASES[key] || rawP;
+
+        let matched = false;
+        for (const opt of propertySelect.options) {
+          if (opt.value.toLowerCase() === targetValue.toLowerCase()) {
+            propertySelect.value = opt.value;
+            matched = true;
+            break;
+          }
+        }
+        if (!matched) {
+          const opt = document.createElement("option");
+          opt.value = targetValue;
+          opt.dataset.jp = targetValue;
+          opt.textContent = targetValue;
+          propertySelect.prepend(opt);
+          propertySelect.value = targetValue;
         }
       }
 
-      if (r) roomInput.value = r;
-
-      const parts = [];
-      if (matchedLabel) parts.push(`Обьект: ${matchedLabel}`);
-      if (r) parts.push(`Өрөө: ${r}`);
-      qrBadge.textContent = `QR скан хийгдлээ — ${parts.join(" • ")}`;
-      qrBadge.style.display = "block";
+      if (rawR) {
+        roomInput.value = rawR;
+      }
     }
 
     function updateLineReportView() {
@@ -367,18 +394,8 @@
       errorBox.textContent = "";
     }
 
-    function renderListSafely(container, items, fallbackText) {
-      container.textContent = "";
-      const list = items.length ? items : [fallbackText];
-      list.forEach((text) => {
-        const li = document.createElement("li");
-        li.textContent = String(text);
-        container.appendChild(li);
-      });
-    }
-
     function renderThumbs() {
-      thumbsGrid.textContent = "";
+      thumbsGrid.innerHTML = "";
       selectedFiles.forEach((item, index) => {
         const wrap = document.createElement("div");
         wrap.className = "thumb-wrap";
@@ -417,14 +434,23 @@
       renderThumbs();
     }
 
-    uploadZone.addEventListener("dragover", (e) => { e.preventDefault(); uploadZone.style.borderColor = "var(--gold)"; });
-    uploadZone.addEventListener("dragleave", () => { uploadZone.style.borderColor = "var(--border)"; });
+    uploadZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      uploadZone.style.borderColor = "var(--gold)";
+    });
+    uploadZone.addEventListener("dragleave", () => {
+      uploadZone.style.borderColor = "var(--border)";
+    });
     uploadZone.addEventListener("drop", (e) => {
       e.preventDefault();
       uploadZone.style.borderColor = "var(--border)";
       addFiles(e.dataTransfer.files);
     });
-    photoInput.addEventListener("change", (e) => { addFiles(e.target.files); photoInput.value = ""; });
+
+    photoInput.addEventListener("change", (e) => {
+      addFiles(e.target.files);
+      photoInput.value = "";
+    });
 
     clearPhotosBtn.addEventListener("click", () => {
       selectedFiles.forEach((item) => URL.revokeObjectURL(item.previewUrl));
@@ -465,22 +491,11 @@
       });
     }
 
-    function safeParseJson(rawText) {
-      if (typeof rawText !== "string" || !rawText.trim()) return null;
-      try {
-        return JSON.parse(rawText);
-      } catch {
-        const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
-        try { return JSON.parse(cleaned); } catch { return null; }
-      }
-    }
-
     async function analyzeBatch(property, room, area, batchIndex, totalBatches, compressedImages) {
-      const roomLine = room ? `Өрөө: ${room}` : "Өрөө: заагаагүй";
+      const targetLabel = room ? `${property} — ${room}` : property;
       const prompt = [
         "Та бол Токиогийн зочид буудал болон минпакү өрөөний цэвэрлэгээний чанар шалгагч (Hachi QC).",
-        `Обьект: ${property}`,
-        roomLine,
+        `Обьект: ${targetLabel}`,
         `Хэсэг: ${area}`,
         `Багц: ${batchIndex}/${totalBatches}`,
         "Доорх зургуудыг нягталж шалгаад ЗӨВХӨН дараах JSON бүтцээр монгол (mn) болон албаны япон (jp) хэлээр зэрэг хариу өгнө үү:",
@@ -492,86 +507,44 @@
         parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
       });
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 45000);
+      const payload = {
+        contents: [{ parts }],
+        generationConfig: { responseMimeType: "application/json" }
+      };
 
-      try {
-        const res = await fetch(WORKER_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: PREFERRED_MODEL,
-            payload: {
-              contents: [{ parts }],
-              generationConfig: { responseMimeType: "application/json" }
-            }
-          }),
-          signal: controller.signal
-        });
+      const res = await fetch(PROXY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: DEFAULT_MODEL, payload })
+      });
 
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`API алдаа (${res.status}): ${errText}`);
-        }
-
-        const data = await res.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const parsed = safeParseJson(rawText);
-        if (!parsed || typeof parsed !== "object") {
-          throw new Error(`Багц ${batchIndex}/${totalBatches}: AI хариу JSON форматтай байсангүй. Дахин оролдоно уу.`);
-        }
-        return parsed;
-      } catch (err) {
-        if (err?.name === "AbortError") {
-          throw new Error(`Багц ${batchIndex}/${totalBatches}: Хугацаа хэтэрлээ (45с). Дахин оролдоно уу.`);
-        }
-        throw err;
-      } finally {
-        clearTimeout(timer);
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`API алдаа (${res.status}): ${errText}`);
       }
-    }
 
-    function loadHistorySafely() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      return JSON.parse(rawText);
     }
 
     function renderHistory() {
-      const items = loadHistorySafely();
-      historyList.textContent = "";
+      const items = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       if (!items.length) {
         historyList.textContent = "Одоогоор шалгалтын түүх байхгүй байна.";
         return;
       }
-
+      historyList.innerHTML = "";
       items.slice(0, 10).forEach((it) => {
         const row = document.createElement("div");
         row.className = "history-item";
-
-        const info = document.createElement("div");
-        const title = document.createElement("strong");
-        title.textContent = String(it.property || "") + (it.room ? ` (${String(it.room)})` : "");
-        info.appendChild(title);
-        info.appendChild(document.createTextNode(` • ${Number(it.count) || 0} зураг`));
-        info.appendChild(document.createElement("br"));
-
-        const meta = document.createElement("span");
-        meta.style.color = "var(--muted)";
-        meta.style.fontSize = "11px";
-        meta.textContent = `${String(it.date || "")} • ${String(it.area || "")}`;
-        info.appendChild(meta);
-
-        const scoreEl = document.createElement("div");
-        scoreEl.style.fontWeight = "800";
-        scoreEl.style.color = "var(--gold)";
-        scoreEl.textContent = `${Number(it.score) || 0}%`;
-
-        row.appendChild(info);
-        row.appendChild(scoreEl);
+        row.innerHTML = `
+          <div>
+            <strong>${it.property}</strong> • ${it.count} зураг<br/>
+            <span style="color: var(--muted); font-size: 11px;">${it.date} • ${it.area}</span>
+          </div>
+          <div style="font-weight: 800; color: var(--gold);">${it.score}%</div>
+        `;
         historyList.appendChild(row);
       });
     }
@@ -585,10 +558,18 @@
       hideError();
 
       const property = propertySelect.value;
-      const propertyJp = propertySelect.options[propertySelect.selectedIndex]?.dataset.jp || property;
+      const propertyJp = propertySelect.options[propertySelect.selectedIndex].dataset.jp || property;
       const room = roomInput.value.trim();
+      const isFloor = /^\d+\s*[Ff]$/.test(room);
+      const isSpecial = /\b(CA|FULL)\b/i.test(room) || /共用|全体|清掃/.test(room);
+      const roomLabel = room ? (isFloor || isSpecial ? ` (${room})` : ` (${room} өрөө)`) : "";
+      const roomLabelJp = room ? (isFloor || isSpecial ? ` ${room}` : ` ${room}号室`) : "";
+
+      const fullPropertyMn = `${property}${roomLabel}`;
+      const fullPropertyJp = `${propertyJp}${roomLabelJp}`;
+
       const area = areaSelect.value;
-      const areaJp = areaSelect.options[areaSelect.selectedIndex]?.dataset.jp || area;
+      const areaJp = areaSelect.options[areaSelect.selectedIndex].dataset.jp || area;
       const total = selectedFiles.length;
       const totalBatches = Math.ceil(total / BATCH_SIZE);
 
@@ -596,8 +577,7 @@
       progressBox.style.display = "block";
       resultCard.style.display = "none";
 
-      let weightedScoreSum = 0;
-      let weightedCount = 0;
+      let scores = [];
       let allIssuesMn = [];
       let allStrengthsMn = [];
       let allIssuesJp = [];
@@ -618,11 +598,7 @@
           progressFill.style.width = `${Math.round(((b + 0.7) / totalBatches) * 100)}%`;
 
           const batchResult = await analyzeBatch(property, room, area, b + 1, totalBatches, compressed);
-          if (typeof batchResult.score === "number" && Number.isFinite(batchResult.score)) {
-            const clamped = Math.max(0, Math.min(100, batchResult.score));
-            weightedScoreSum += clamped * slice.length;
-            weightedCount += slice.length;
-          }
+          if (typeof batchResult.score === "number") scores.push(batchResult.score);
           if (Array.isArray(batchResult.issues_mn)) allIssuesMn.push(...batchResult.issues_mn);
           if (Array.isArray(batchResult.strengths_mn)) allStrengthsMn.push(...batchResult.strengths_mn);
           if (Array.isArray(batchResult.issues_jp)) allIssuesJp.push(...batchResult.issues_jp);
@@ -632,29 +608,34 @@
         progressFill.style.width = "100%";
         progressText.textContent = "Нэгдсэн тайлан бэлэн боллоо!";
 
-        const finalScore = weightedCount ? Math.round(weightedScoreSum / weightedCount) : 0;
+        const finalScore = scores.length
+          ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
+          : 0;
 
-        const uniqueIssuesMn = [...new Set(allIssuesMn.map((x) => String(x || "").trim()).filter(Boolean))];
-        const uniqueStrengthsMn = [...new Set(allStrengthsMn.map((x) => String(x || "").trim()).filter(Boolean))];
-        const uniqueIssuesJp = [...new Set(allIssuesJp.map((x) => String(x || "").trim()).filter(Boolean))];
-        const uniqueStrengthsJp = [...new Set(allStrengthsJp.map((x) => String(x || "").trim()).filter(Boolean))];
+        const uniqueIssuesMn = [...new Set(allIssuesMn)].filter(Boolean);
+        const uniqueStrengthsMn = [...new Set(allStrengthsMn)].filter(Boolean);
+        const uniqueIssuesJp = [...new Set(allIssuesJp)].filter(Boolean);
+        const uniqueStrengthsJp = [...new Set(allStrengthsJp)].filter(Boolean);
 
         const dateStr = new Date().toLocaleString("ja-JP", { hour12: false });
         const statusMn = finalScore >= 90 ? "✅ Тэнцсэн (Маш сайн)" : finalScore >= 75 ? "⚠️ Хэвийн (Бага засвар)" : "❌ Дахин цэвэрлэх шаардлагатай";
         const statusJp = finalScore >= 90 ? "✅ 合格（非常に良好）" : finalScore >= 75 ? "⚠️ 概ね良好（軽微な修正）" : "❌ 再清掃が必要";
-        const roomLabelMn = room ? ` • Өрөө: ${room}` : "";
-        const roomLabelJp = room ? `（${room}）` : "";
 
-        resultMeta.textContent = `${property}${roomLabelMn} • ${total} зураг • ${dateStr}`;
+        resultMeta.textContent = `${fullPropertyMn} • ${total} зураг • ${dateStr}`;
         resultStatus.textContent = statusMn;
         resultScore.textContent = `${finalScore}%`;
 
-        renderListSafely(issuesList, uniqueIssuesMn, "Ноцтой алдаа илэрсэнгүй.");
-        renderListSafely(strengthsList, uniqueStrengthsMn, "Ерөнхий цэвэрлэгээний түвшин хангалттай байна.");
+        issuesList.innerHTML = uniqueIssuesMn.length
+          ? uniqueIssuesMn.map((x) => `<li>${x}</li>`).join("")
+          : "<li>Ноцтой алдаа илэрсэнгүй.</li>";
+
+        strengthsList.innerHTML = uniqueStrengthsMn.length
+          ? uniqueStrengthsMn.map((x) => `<li>${x}</li>`).join("")
+          : "<li>Ерөнхий цэвэрлэгээний түвшин хангалттай байна.</li>";
 
         lastReportMn = [
           `【Hachi QC Тайлан】`,
-          `📍 Обьект: ${property}${room ? ` (${room})` : ""}`,
+          `📍 Обьект: ${fullPropertyMn}`,
           `🗂 Хэсэг: ${area}`,
           `📊 Оноо: ${finalScore}% (${statusMn})`,
           `🖼 Зураг: ${total} ширхэг`,
@@ -668,7 +649,7 @@
 
         lastReportJp = [
           `【Hachi QC 清掃品質レポート】`,
-          `📍 物件: ${propertyJp}${roomLabelJp}`,
+          `📍 物件: ${fullPropertyJp}`,
           `🗂 対象: ${areaJp}`,
           `📊 スコア: ${finalScore}%（${statusJp}）`,
           `🖼 写真: ${total}枚`,
@@ -684,12 +665,12 @@
         updateLineReportView();
         resultCard.style.display = "block";
 
-        const history = loadHistorySafely();
-        history.unshift({ property, room, area, count: total, score: finalScore, date: dateStr });
+        const history = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
+        history.unshift({ property: fullPropertyMn, area, count: total, score: finalScore, date: dateStr });
         localStorage.setItem(STORAGE_HISTORY, JSON.stringify(history.slice(0, 20)));
         renderHistory();
       } catch (err) {
-        showError(err?.message || "Тодорхойгүй алдаа гарлаа.");
+        showError(err.message || "Тодорхойгүй алдаа гарлаа.");
       } finally {
         runAuditBtn.disabled = selectedFiles.length === 0;
       }
@@ -710,7 +691,7 @@
       window.open(url, "_blank");
     });
 
-    applyQrParams();
+    applyUrlParams();
     renderHistory();
   </script>
 </body>
