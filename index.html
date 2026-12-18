@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hachi QC — Өрөөний Чанар Шалгагч</title>
+  <style>
+    :root {
+      --bg: #0c0c0e;
+      --surface: #151519;
+      --surface-2: #1e1e24;
+      --border: #2c2c35;
+      --gold: #e5b83b;
+      --gold-dim: rgba(229, 184, 59, 0.14);
+      --text: #f5f5f7;
+      --muted: #9e9ea8;
+      --ok: #2ecc71;
+      --warn: #f39c12;
+      --bad: #e74c3c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(12, 12, 14, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .infinity-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid var(--gold);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      color: var(--gold);
+      font-weight: 700;
+      background: var(--gold-dim);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--bad);
+      display: inline-block;
+    }
+    .status-dot.ready { background: var(--ok); }
+    .icon-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    select, input[type="password"], input[type="text"] {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    select:focus, input:focus { border-color: var(--gold); }
+    .upload-zone {
+      border: 1.5px dashed var(--border);
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.015);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .upload-zone:hover { border-color: var(--gold); background: var(--gold-dim); }
+    .upload-zone p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+    .thumbs {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 8px;
+    }
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-del {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .row-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      width: 100%;
+      background: var(--gold);
+      color: #111;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .progress-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      display: none;
+    }
+    .progress-bar-bg {
+      height: 6px;
+      background: #2b2b34;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--gold);
+      transition: width 0.25s ease;
+    }
+    .error-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(231, 76, 60, 0.14);
+      border: 1px solid rgba(231, 76, 60, 0.45);
+      color: #ffb4ac;
+      font-size: 13px;
+      display: none;
+      white-space: pre-wrap;
+    }
+    .score-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .score-num { font-size: 32px; font-weight: 800; color: var(--gold); }
+    .list-clean { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+    .list-clean li { margin-bottom: 6px; }
+    .line-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      white-space: pre-wrap;
+      margin-top: 8px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .history-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="infinity-badge">∞</div>
+      <div>
+        <div class="brand-title">Hachi QC</div>
+        <div class="brand-sub">ハチ株式会社 • Багц чанар шалгагч</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="apiDot" class="status-dot" title="API Key төлөв"></span>
+      <button class="icon-btn" id="openSettingsBtn" type="button">⚙️ API</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>1. Обьект ба хэсэг</h2>
+      <div class="grid-2">
+        <div>
+          <label for="propertySelect">Обьект (Токио)</label>
+          <select id="propertySelect">
+            <option value="Шимомарүко (Shimomaruko)">Шимомарүко (Shimomaruko)</option>
+            <option value="Нишиогикүбо (Nishiogikubo)">Нишиогикүбо (Nishiogikubo)</option>
+            <option value="Кагуразака (Kagurazaka)">Кагуразака (Kagurazaka)</option>
+            <option value="Акебонобаши (Akebonobashi)">Акебонобаши (Akebonobashi)</option>
+            <option value="Оомори (Oomori)">Оомори (Oomori)</option>
+            <option value="Асакүса SKY (Asakusa SKY)">Асакүса SKY (Asakusa SKY)</option>
+            <option value="Накано Luxe (Nakano Luxe)">Накано Luxe (Nakano Luxe)</option>
+            <option value="Шибадаймон / Даймон (Shibadaimon / Daimon)">Шибадаймон / Даймон</option>
+            <option value="Бусад обьект">Бусад обьект</option>
+          </select>
+        </div>
+        <div>
+          <label for="areaSelect">Шалгах хэсэг</label>
+          <select id="areaSelect">
+            <option value="Бүх өрөө (Ор, Гал тогоо, Угаалгын өрөө, Шал)">Бүх өрөө (Бүх хэсэг)</option>
+            <option value="Унтлагын өрөө / Ор засалт">Унтлагын өрөө / Ор засалт</option>
+            <option value="Гал тогоо / Гоожуур">Гал тогоо / Гоожуур</option>
+            <option value="Угаалгын өрөө / Кран / Толь">Угаалгын өрөө / Кран / Толь</option>
+            <option value="Шал / Зочны хэсэг / Тагт">Шал / Зочны хэсэг / Тагт</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Өрөөний зургууд (40–50 зураг хүртэл)</h2>
+      <input id="photoInput" type="file" accept="image/*" multiple hidden />
+      <div class="upload-zone" id="uploadZone">
+        <div style="font-size: 20px; font-weight: 700; color: var(--gold);">+ Зургууд сонгох</div>
+        <p>8 зурагтай багц болгон автоматаар шалгаж, 1 нэгдсэн тайлан гаргана (max 1024px шахалт)</p>
+      </div>
+
+      <div class="row-actions">
+        <span id="photoCountLabel" style="font-size: 13px; color: var(--muted);">0 зураг сонгогдсон</span>
+        <button class="btn-secondary" id="clearPhotosBtn" type="button">Бүгдийг цэвэрлэх</button>
+      </div>
+
+      <div class="thumbs" id="thumbsGrid"></div>
+
+      <div style="margin-top: 14px;">
+        <button class="btn-primary" id="runAuditBtn" type="button" disabled>Багцаар шалгаж нэгдсэн тайлан гаргах</button>
+      </div>
+
+      <div class="progress-box" id="progressBox">
+        <div id="progressText">Бэлтгэж байна...</div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div class="error-box" id="errorBox"></div>
+    </section>
+
+    <section class="card" id="resultCard" style="display: none;">
+      <h2>3. Нэгдсэн шалгалтын тайлан</h2>
+      <div class="score-banner">
+        <div>
+          <div id="resultMeta" style="font-size: 13px; color: var(--muted);"></div>
+          <div id="resultStatus" style="font-size: 16px; font-weight: 700; margin-top: 2px;"></div>
+        </div>
+        <div class="score-num" id="resultScore">--%</div>
+      </div>
+
+      <div style="margin-bottom:
