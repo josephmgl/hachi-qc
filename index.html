@@ -15,7 +15,6 @@
       --text: #f5f5f7;
       --muted: #9e9ea8;
       --ok: #2ecc71;
-      --warn: #f39c12;
       --bad: #e74c3c;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -48,13 +47,7 @@
     }
     .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
     .brand-sub { font-size: 11px; color: var(--muted); }
-    .status-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 12px; color: var(--muted);
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 999px; padding: 5px 10px;
-    }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); display: inline-block; }
     .container { max-width: 720px; margin: 0 auto; padding: 16px; }
     .card {
       background: var(--surface); border: 1px solid var(--border);
@@ -67,12 +60,12 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-    select {
+    select, input[type="text"] {
       width: 100%; background: var(--surface-2); color: var(--text);
       border: 1px solid var(--border); border-radius: 10px;
       padding: 10px 12px; font-size: 14px; outline: none;
     }
-    select:focus { border-color: var(--gold); }
+    select:focus, input:focus { border-color: var(--gold); }
     .upload-zone {
       display: block; border: 1.5px dashed var(--border); border-radius: 14px;
       padding: 18px 14px; text-align: center; background: rgba(255, 255, 255, 0.015);
@@ -151,10 +144,7 @@
         <div class="brand-sub">ハチ株式会社 • Багц чанар шалгагч</div>
       </div>
     </div>
-    <div class="status-badge">
-      <span class="status-dot"></span>
-      <span>Бэлэн</span>
-    </div>
+    <span class="status-dot" title="Proxy холбогдсон"></span>
   </header>
 
   <main class="container">
@@ -164,15 +154,21 @@
         <div>
           <label for="propertySelect">Обьект (Токио)</label>
           <select id="propertySelect">
-            <option value="Шимомарүко (Shimomaruko)" data-jp="下丸子（Shimomaruko）">Шимомарүко (Shimomaruko)</option>
-            <option value="Нишиогикүбо (Nishiogikubo)" data-jp="西荻窪（Nishiogikubo）">Нишиогикүбо (Nishiogikubo)</option>
-            <option value="Кагуразака (Kagurazaka)" data-jp="神楽坂（Kagurazaka）">Кагуразака (Kagurazaka)</option>
-            <option value="Акебонобаши (Akebonobashi)" data-jp="曙橋（Akebonobashi）">Акебонобаши (Akebonobashi)</option>
-            <option value="Оомори (Oomori)" data-jp="大森（Oomori）">Оомори (Oomori)</option>
-            <option value="Асакүса SKY (Asakusa SKY)" data-jp="浅草SKY（Asakusa SKY）">Асакүса SKY (Asakusa SKY)</option>
-            <option value="Накано Luxe (Nakano Luxe)" data-jp="中野Luxe（Nakano Luxe）">Накано Luxe (Nakano Luxe)</option>
-            <option value="Шибадаймон / Даймон (Shibadaimon / Daimon)" data-jp="芝大門／大門">Шибадаймон / Даймон</option>
-            <option value="Бусад обьект" data-jp="その他物件">Бусад обьект</option>
+            <option value="Kagurazaka" data-jp="神楽坂">Kagurazaka</option>
+            <option value="Oomori" data-jp="大森">Oomori</option>
+            <option value="Nishiogikubo" data-jp="西荻窪（Lafitte）">Nishiogikubo</option>
+            <option value="Asakusa" data-jp="浅草SKY">Asakusa</option>
+            <option value="AsakusaSky Luxe" data-jp="浅草Sky Luxe">AsakusaSky Luxe</option>
+            <option value="Narihira" data-jp="業平（Camo Tokyo）">Narihira</option>
+            <option value="Monzen-Nakacho" data-jp="門前仲町（Monzen Prime）">Monzen-Nakacho</option>
+            <option value="Conforia Liv" data-jp="コンフォリアリブ">Conforia Liv</option>
+            <option value="Shimomaruko" data-jp="下丸子">Shimomaruko</option>
+            <option value="Shibadaimon" data-jp="芝大門">Shibadaimon</option>
+            <option value="Akebonobashi" data-jp="曙橋（Hakoru）">Akebonobashi</option>
+            <option value="House Cleaning" data-jp="ハウスクリーニング">House Cleaning</option>
+            <option value="Gotokuji" data-jp="豪徳寺">Gotokuji</option>
+            <option value="Goten" data-jp="Goten">Goten</option>
+            <option value="Nakano Luxe" data-jp="中野Luxe">Nakano Luxe</option>
           </select>
         </div>
         <div>
@@ -186,6 +182,10 @@
           </select>
         </div>
       </div>
+      <div style="margin-top: 10px;">
+        <label for="roomInput">Өрөө / Давхар / Хэсэг (QR-аас автоматаар бөглөгдөнө)</label>
+        <input id="roomInput" type="text" placeholder="Жишээ: Lafitte 101, 3F, Shimomaruko CA, FULL..." />
+      </div>
     </section>
 
     <section class="card">
@@ -193,7 +193,7 @@
       <input id="photoInput" type="file" accept="image/*" multiple hidden />
       <label class="upload-zone" id="uploadZone" for="photoInput">
         <div style="font-size: 20px; font-weight: 700; color: var(--gold);">+ Зургууд сонгох</div>
-        <p>8 зурагтай багц болгон автоматаар шалгаж, 1 нэгдсэн тайлан гаргана (max 1024px шахалт)</p>
+        <p>Цэвэрлэгээ дууссаны дараах (after) зургуудыг оруулна уу • 8 зурагтай багц</p>
       </label>
 
       <div class="row-actions">
@@ -218,7 +218,7 @@
     </section>
 
     <section class="card" id="resultCard" style="display: none;">
-      <h2>3. Нэгдсэн шалгалтын тайлан (Монгол)</h2>
+      <h2>3. Нэгдсэн шалгалтын тайлан</h2>
       <div class="score-banner">
         <div>
           <div id="resultMeta" style="font-size: 13px; color: var(--muted);"></div>
@@ -263,7 +263,7 @@
   </main>
 
   <script>
-    const WORKER_URL = "https://hachi-qc-proxy.josephmgl.workers.dev";
+    const PROXY_URL = "https://hachi-qc-proxy.josephmgl.workers.dev";
     const DEFAULT_MODEL = "gemini-3.5-flash-lite";
     const STORAGE_HISTORY = "hachi_qc_history";
     const MAX_PHOTOS = 50;
@@ -276,6 +276,7 @@
 
     const propertySelect = document.getElementById("propertySelect");
     const areaSelect = document.getElementById("areaSelect");
+    const roomInput = document.getElementById("roomInput");
     const photoInput = document.getElementById("photoInput");
     const uploadZone = document.getElementById("uploadZone");
     const photoCountLabel = document.getElementById("photoCountLabel");
@@ -300,6 +301,79 @@
     const shareLineBtn = document.getElementById("shareLineBtn");
     const historyList = document.getElementById("historyList");
     const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+    const PROPERTY_ALIASES = {
+      "kagurazaka": "Kagurazaka",
+      "神楽坂": "Kagurazaka",
+      "oomori": "Oomori",
+      "大森": "Oomori",
+      "nishiogikubo": "Nishiogikubo",
+      "西荻窪": "Nishiogikubo",
+      "lafitte": "Nishiogikubo",
+      "asakusa": "Asakusa",
+      "asakusasky": "Asakusa",
+      "浅草": "Asakusa",
+      "asakusasky luxe": "AsakusaSky Luxe",
+      "asakusa sky luxe": "AsakusaSky Luxe",
+      "narihira": "Narihira",
+      "camo tokyo": "Narihira",
+      "業平": "Narihira",
+      "monzen-nakacho": "Monzen-Nakacho",
+      "monzen nakacho": "Monzen-Nakacho",
+      "monzen prime": "Monzen-Nakacho",
+      "門前仲町": "Monzen-Nakacho",
+      "conforia liv": "Conforia Liv",
+      "conforia": "Conforia Liv",
+      "コンフォリアリブ": "Conforia Liv",
+      "shimomaruko": "Shimomaruko",
+      "下丸子": "Shimomaruko",
+      "shibadaimon": "Shibadaimon",
+      "daimon": "Shibadaimon",
+      "芝大門": "Shibadaimon",
+      "akebonobashi": "Akebonobashi",
+      "hakoru": "Akebonobashi",
+      "曙橋": "Akebonobashi",
+      "house cleaning": "House Cleaning",
+      "ハウスクリーニング": "House Cleaning",
+      "gotokuji": "Gotokuji",
+      "daimon gotokuji": "Gotokuji",
+      "豪徳寺": "Gotokuji",
+      "goten": "Goten",
+      "nakano luxe": "Nakano Luxe",
+      "中野luxe": "Nakano Luxe"
+    };
+
+    function applyUrlParams() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const rawP = (urlParams.get("p") || "").trim();
+      const rawR = (urlParams.get("r") || "").trim();
+
+      if (rawP) {
+        const key = rawP.toLowerCase();
+        const targetValue = PROPERTY_ALIASES[key] || rawP;
+
+        let matched = false;
+        for (const opt of propertySelect.options) {
+          if (opt.value.toLowerCase() === targetValue.toLowerCase()) {
+            propertySelect.value = opt.value;
+            matched = true;
+            break;
+          }
+        }
+        if (!matched) {
+          const opt = document.createElement("option");
+          opt.value = targetValue;
+          opt.dataset.jp = targetValue;
+          opt.textContent = targetValue;
+          propertySelect.prepend(opt);
+          propertySelect.value = targetValue;
+        }
+      }
+
+      if (rawR) {
+        roomInput.value = rawR;
+      }
+    }
 
     function updateLineReportView() {
       langJpBtn.classList.toggle("active", currentLineLang === "jp");
@@ -409,8 +483,7 @@
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, width, height);
             const dataUrl = canvas.toDataURL("image/jpeg", quality);
-            const base64 = dataUrl.split(",")[1];
-            resolve({ mimeType: "image/jpeg", data: base64 });
+            resolve({ mimeType: "image/jpeg", data: dataUrl.split(",")[1] });
           };
           img.src = reader.result;
         };
@@ -418,10 +491,11 @@
       });
     }
 
-    async function analyzeBatch(property, area, batchIndex, totalBatches, compressedImages) {
+    async function analyzeBatch(property, room, area, batchIndex, totalBatches, compressedImages) {
+      const targetLabel = room ? `${property} — ${room}` : property;
       const prompt = [
         "Та бол Токиогийн зочид буудал болон минпакү өрөөний цэвэрлэгээний чанар шалгагч (Hachi QC).",
-        `Обьект: ${property}`,
+        `Обьект: ${targetLabel}`,
         `Хэсэг: ${area}`,
         `Багц: ${batchIndex}/${totalBatches}`,
         "Доорх зургуудыг нягталж шалгаад ЗӨВХӨН дараах JSON бүтцээр монгол (mn) болон албаны япон (jp) хэлээр зэрэг хариу өгнө үү:",
@@ -433,16 +507,15 @@
         parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
       });
 
-      const res = await fetch(WORKER_URL, {
+      const payload = {
+        contents: [{ parts }],
+        generationConfig: { responseMimeType: "application/json" }
+      };
+
+      const res = await fetch(PROXY_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: DEFAULT_MODEL,
-          payload: {
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: "application/json" }
-          }
-        })
+        body: JSON.stringify({ model: DEFAULT_MODEL, payload })
       });
 
       if (!res.ok) {
@@ -486,6 +559,15 @@
 
       const property = propertySelect.value;
       const propertyJp = propertySelect.options[propertySelect.selectedIndex].dataset.jp || property;
+      const room = roomInput.value.trim();
+      const isFloor = /^\d+\s*[Ff]$/.test(room);
+      const isSpecial = /\b(CA|FULL)\b/i.test(room) || /共用|全体|清掃/.test(room);
+      const roomLabel = room ? (isFloor || isSpecial ? ` (${room})` : ` (${room} өрөө)`) : "";
+      const roomLabelJp = room ? (isFloor || isSpecial ? ` ${room}` : ` ${room}号室`) : "";
+
+      const fullPropertyMn = `${property}${roomLabel}`;
+      const fullPropertyJp = `${propertyJp}${roomLabelJp}`;
+
       const area = areaSelect.value;
       const areaJp = areaSelect.options[areaSelect.selectedIndex].dataset.jp || area;
       const total = selectedFiles.length;
@@ -515,7 +597,7 @@
           progressText.textContent = `Багц ${b + 1}/${totalBatches} — AI шалгаж байна...`;
           progressFill.style.width = `${Math.round(((b + 0.7) / totalBatches) * 100)}%`;
 
-          const batchResult = await analyzeBatch(property, area, b + 1, totalBatches, compressed);
+          const batchResult = await analyzeBatch(property, room, area, b + 1, totalBatches, compressed);
           if (typeof batchResult.score === "number") scores.push(batchResult.score);
           if (Array.isArray(batchResult.issues_mn)) allIssuesMn.push(...batchResult.issues_mn);
           if (Array.isArray(batchResult.strengths_mn)) allStrengthsMn.push(...batchResult.strengths_mn);
@@ -539,7 +621,7 @@
         const statusMn = finalScore >= 90 ? "✅ Тэнцсэн (Маш сайн)" : finalScore >= 75 ? "⚠️ Хэвийн (Бага засвар)" : "❌ Дахин цэвэрлэх шаардлагатай";
         const statusJp = finalScore >= 90 ? "✅ 合格（非常に良好）" : finalScore >= 75 ? "⚠️ 概ね良好（軽微な修正）" : "❌ 再清掃が必要";
 
-        resultMeta.textContent = `${property} • ${total} зураг • ${dateStr}`;
+        resultMeta.textContent = `${fullPropertyMn} • ${total} зураг • ${dateStr}`;
         resultStatus.textContent = statusMn;
         resultScore.textContent = `${finalScore}%`;
 
@@ -553,7 +635,7 @@
 
         lastReportMn = [
           `【Hachi QC Тайлан】`,
-          `📍 Обьект: ${property}`,
+          `📍 Обьект: ${fullPropertyMn}`,
           `🗂 Хэсэг: ${area}`,
           `📊 Оноо: ${finalScore}% (${statusMn})`,
           `🖼 Зураг: ${total} ширхэг`,
@@ -567,7 +649,7 @@
 
         lastReportJp = [
           `【Hachi QC 清掃品質レポート】`,
-          `📍 物件: ${propertyJp}`,
+          `📍 物件: ${fullPropertyJp}`,
           `🗂 対象: ${areaJp}`,
           `📊 スコア: ${finalScore}%（${statusJp}）`,
           `🖼 写真: ${total}枚`,
@@ -584,7 +666,7 @@
         resultCard.style.display = "block";
 
         const history = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
-        history.unshift({ property, area, count: total, score: finalScore, date: dateStr });
+        history.unshift({ property: fullPropertyMn, area, count: total, score: finalScore, date: dateStr });
         localStorage.setItem(STORAGE_HISTORY, JSON.stringify(history.slice(0, 20)));
         renderHistory();
       } catch (err) {
@@ -609,6 +691,7 @@
       window.open(url, "_blank");
     });
 
+    applyUrlParams();
     renderHistory();
   </script>
 </body>
