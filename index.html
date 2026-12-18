@@ -66,6 +66,11 @@
       padding: 10px 12px; font-size: 14px; outline: none;
     }
     select:focus, input:focus { border-color: var(--gold); }
+    .qr-badge {
+      display: none; margin-top: 8px; padding: 6px 10px; border-radius: 8px;
+      background: var(--gold-dim); border: 1px solid var(--gold);
+      font-size: 12px; color: var(--gold); font-weight: 600;
+    }
     .upload-zone {
       display: block; border: 1.5px dashed var(--border); border-radius: 14px;
       padding: 18px 14px; text-align: center; background: rgba(255, 255, 255, 0.015);
@@ -91,6 +96,7 @@
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 10px; padding: 9px 12px; font-size: 13px; cursor: pointer;
     }
+    .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-line {
       background: #06c755; color: #fff; border: none; border-radius: 10px;
       padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
@@ -114,6 +120,11 @@
       margin-top: 12px; padding: 12px; border-radius: 12px;
       background: rgba(231, 76, 60, 0.14); border: 1px solid rgba(231, 76, 60, 0.45);
       color: #ffb4ac; font-size: 13px; display: none; white-space: pre-wrap;
+    }
+    .draft-banner {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: var(--gold-dim); border: 1px solid var(--gold);
+      color: var(--text); font-size: 12px; display: none;
     }
     .score-banner {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -177,7 +188,7 @@
             <option value="Бүх өрөө (Ор, Гал тогоо, Угаалгын өрөө, Шал)" data-jp="全室（ベッド・キッチン・水回り・床）">Бүх өрөө (Бүх хэсэг)</option>
             <option value="Унтлагын өрөө / Ор засалт" data-jp="寝室／ベッドメイキング">Унтлагын өрөө / Ор засалт</option>
             <option value="Гал тогоо / Гоожуур" data-jp="キッチン／シンク">Гал тогоо / Гоожуур</option>
-            <option value="Угаалгын өрөө / Крант / Толь" data-jp="浴室・洗面／水栓／鏡">Угаалгын өрөө / Крант / Толь</option>
+            <option value="Угаалгын өрөө / Кран / Толь" data-jp="浴室・洗面／水栓／鏡">Угаалгын өрөө / Кран / Толь</option>
             <option value="Шал / Зочны хэсэг / Тагт" data-jp="床／リビング／バルコニー">Шал / Зочны хэсэг / Тагт</option>
           </select>
         </div>
@@ -185,6 +196,7 @@
       <div style="margin-top: 10px;">
         <label for="roomInput">Өрөө / Давхар / Хэсэг (QR-аас автоматаар бөглөгдөнө)</label>
         <input id="roomInput" type="text" placeholder="Жишээ: Lafitte 101, 3F, Shimomaruko CA, FULL..." />
+        <div class="qr-badge" id="qrBadge"></div>
       </div>
     </section>
 
@@ -203,6 +215,8 @@
 
       <div class="thumbs" id="thumbsGrid"></div>
 
+      <div class="draft-banner" id="draftBanner"></div>
+
       <div style="margin-top: 14px;">
         <button class="btn-primary" id="runAuditBtn" type="button" disabled>Багцаар шалгаж нэгдсэн тайлан гаргах</button>
       </div>
@@ -215,6 +229,9 @@
       </div>
 
       <div class="error-box" id="errorBox"></div>
+      <button class="btn-secondary" id="retryFailedBtn" type="button" style="display:none; margin-top:8px; width:100%;">
+        🔁 Алдаатай багцыг дахин шалгах
+      </button>
     </section>
 
     <section class="card" id="resultCard" style="display: none;">
@@ -267,6 +284,7 @@
     const PROXY_URL = "https://hachi-qc-proxy.josephmgl.workers.dev";
     const DEFAULT_MODEL = "gemini-3.8-flash";
     const STORAGE_HISTORY = "hachi_qc_history";
+    const STORAGE_DRAFT = "hachi_qc_draft";
     const MAX_PHOTOS = 60;
     const BATCH_SIZE = 8;
 
@@ -276,20 +294,33 @@
     let lastReportJp = "";
     let isAuditing = false;
     let reportSharedOrCopied = false;
+    let failedBatchIndices = [];
+    let draftState = {
+      property: "",
+      room: "",
+      area: "",
+      totalBatches: 0,
+      completedBatches: {},
+      modelsUsed: [],
+      updatedAt: ""
+    };
 
     const propertySelect = document.getElementById("propertySelect");
     const areaSelect = document.getElementById("areaSelect");
     const roomInput = document.getElementById("roomInput");
+    const qrBadge = document.getElementById("qrBadge");
     const photoInput = document.getElementById("photoInput");
     const uploadZone = document.getElementById("uploadZone");
     const photoCountLabel = document.getElementById("photoCountLabel");
     const clearPhotosBtn = document.getElementById("clearPhotosBtn");
     const thumbsGrid = document.getElementById("thumbsGrid");
+    const draftBanner = document.getElementById("draftBanner");
     const runAuditBtn = document.getElementById("runAuditBtn");
     const progressBox = document.getElementById("progressBox");
     const progressText = document.getElementById("progressText");
     const progressFill = document.getElementById("progressFill");
     const errorBox = document.getElementById("errorBox");
+    const retryFailedBtn = document.getElementById("retryFailedBtn");
 
     const resultCard = document.getElementById("resultCard");
     const resultMeta = document.getElementById("resultMeta");
@@ -377,6 +408,11 @@
       if (rawR) {
         roomInput.value = rawR;
       }
+
+      if (rawP || rawR) {
+        qrBadge.textContent = `QR-аас ачаалсан: p="${rawP || "—"}" • r="${rawR || "—"}"`;
+        qrBadge.style.display = "block";
+      }
     }
 
     function updateLineReportView() {
@@ -398,9 +434,66 @@
       errorBox.textContent = "";
     }
 
+    function saveDraft() {
+      try {
+        draftState.updatedAt = new Date().toLocaleString("ja-JP", { hour12: false });
+        localStorage.setItem(STORAGE_DRAFT, JSON.stringify(draftState));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function clearDraft() {
+      draftState = {
+        property: "",
+        room: "",
+        area: "",
+        totalBatches: 0,
+        completedBatches: {},
+        modelsUsed: [],
+        updatedAt: ""
+      };
+      failedBatchIndices = [];
+      retryFailedBtn.style.display = "none";
+      draftBanner.style.display = "none";
+      draftBanner.textContent = "";
+      localStorage.removeItem(STORAGE_DRAFT);
+    }
+
+    function restoreDraftNotice() {
+      try {
+        const raw = localStorage.getItem(STORAGE_DRAFT);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const doneCount = Object.keys(parsed.completedBatches || {}).length;
+        if (!doneCount) return;
+
+        draftState = {
+          property: parsed.property || "",
+          room: parsed.room || "",
+          area: parsed.area || "",
+          totalBatches: parsed.totalBatches || 0,
+          completedBatches: parsed.completedBatches || {},
+          modelsUsed: Array.isArray(parsed.modelsUsed) ? parsed.modelsUsed : [],
+          updatedAt: parsed.updatedAt || ""
+        };
+
+        const targetLabel = draftState.room
+          ? `${draftState.property} (${draftState.room})`
+          : draftState.property;
+        draftBanner.textContent =
+          `💾 Хадгалагдсан ноорог олдлоо: ${targetLabel} — ${doneCount}/${draftState.totalBatches || doneCount} багц дууссан (${draftState.updatedAt}). ` +
+          `Үргэлжлүүлэхийн тулд зургуудаа дахин сонгоод шалгана уу эсвэл "Шинэ тайлан бэлтгэх" дарна уу.`;
+        draftBanner.style.display = "block";
+      } catch {
+        localStorage.removeItem(STORAGE_DRAFT);
+      }
+    }
+
     function hasUnsavedWork() {
+      const hasDraft = Object.keys(draftState.completedBatches || {}).length > 0;
       const hasResult = resultCard.style.display !== "none" || Boolean(lastReportMn || lastReportJp);
-      return selectedFiles.length > 0 || (hasResult && !reportSharedOrCopied);
+      return selectedFiles.length > 0 || hasDraft || (hasResult && !reportSharedOrCopied);
     }
 
     function renderThumbs() {
@@ -433,12 +526,28 @@
       hideError();
       const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
       if (!files.length) return;
+
+      const existingKeys = new Set(
+        selectedFiles.map((it) => `${it.file.name}|${it.file.size}|${it.file.lastModified}`)
+      );
+      let dupCount = 0;
+
       for (const file of files) {
         if (selectedFiles.length >= MAX_PHOTOS) {
           showError(`Хамгийн ихдээ ${MAX_PHOTOS} зураг сонгох боломжтой.`);
           break;
         }
+        const key = `${file.name}|${file.size}|${file.lastModified}`;
+        if (existingKeys.has(key)) {
+          dupCount++;
+          continue;
+        }
+        existingKeys.add(key);
         selectedFiles.push({ file, previewUrl: URL.createObjectURL(file) });
+      }
+
+      if (dupCount > 0) {
+        showError(`${dupCount} давхардсан зургийг алгаслаа.`);
       }
       renderThumbs();
     }
@@ -503,6 +612,19 @@
       });
     }
 
+    function safeParseModelJson(rawText) {
+      const cleaned = String(rawText || "")
+        .trim()
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/, "")
+        .trim();
+      return JSON.parse(cleaned || "{}");
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
     async function analyzeBatch(property, room, area, batchIndex, totalBatches, compressedImages) {
       const targetLabel = room ? `${property} — ${room}` : property;
       const prompt = [
@@ -524,20 +646,33 @@
         generationConfig: { responseMimeType: "application/json" }
       };
 
-      const res = await fetch(PROXY_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: DEFAULT_MODEL, payload })
-      });
+      const maxRetries = 2;
+      let res;
+      let errText = "";
 
-      if (!res.ok) {
-        const errText = await res.text();
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        res = await fetch(PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: DEFAULT_MODEL, payload })
+        });
+
+        if (res.ok) break;
+
+        errText = await res.text();
+        if ((res.status === 429 || res.status === 503) && attempt < maxRetries) {
+          await sleep(1500 * (attempt + 1));
+          continue;
+        }
         throw new Error(`API алдаа (${res.status}): ${errText}`);
       }
 
+      const modelUsed = res.headers.get("X-Hachi-Model") || DEFAULT_MODEL;
       const data = await res.json();
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      return JSON.parse(rawText);
+      const parsed = safeParseModelJson(rawText);
+      parsed._modelUsed = modelUsed;
+      return parsed;
     }
 
     function renderHistory() {
@@ -567,8 +702,87 @@
       renderHistory();
     });
 
-    runAuditBtn.addEventListener("click", async () => {
+    function renderCombinedReport({ fullPropertyMn, fullPropertyJp, area, areaJp, total, isPartial, recordHistory }) {
+      const entries = Object.values(draftState.completedBatches || {});
+      const scores = entries.map((r) => r.score).filter((n) => typeof n === "number");
+      const allIssuesMn = entries.flatMap((r) => Array.isArray(r.issues_mn) ? r.issues_mn : []);
+      const allStrengthsMn = entries.flatMap((r) => Array.isArray(r.strengths_mn) ? r.strengths_mn : []);
+      const allIssuesJp = entries.flatMap((r) => Array.isArray(r.issues_jp) ? r.issues_jp : []);
+      const allStrengthsJp = entries.flatMap((r) => Array.isArray(r.strengths_jp) ? r.strengths_jp : []);
+
+      const finalScore = scores.length
+        ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
+        : 0;
+
+      const uniqueIssuesMn = [...new Set(allIssuesMn)].filter(Boolean);
+      const uniqueStrengthsMn = [...new Set(allStrengthsMn)].filter(Boolean);
+      const uniqueIssuesJp = [...new Set(allIssuesJp)].filter(Boolean);
+      const uniqueStrengthsJp = [...new Set(allStrengthsJp)].filter(Boolean);
+
+      const dateStr = new Date().toLocaleString("ja-JP", { hour12: false });
+      const statusMn = finalScore >= 90 ? "✅ Тэнцсэн (Маш сайн)" : finalScore >= 75 ? "⚠️ Хэвийн (Бага засвар)" : "❌ Дахин цэвэрлэх шаардлагатай";
+      const statusJp = finalScore >= 90 ? "✅ 合格（非常に良好）" : finalScore >= 75 ? "⚠️ 概ね良好（軽微な修正）" : "❌ 再清掃が必要";
+
+      const modelsLabel = draftState.modelsUsed.length
+        ? ` • Model: ${[...new Set(draftState.modelsUsed)].join(", ")}`
+        : "";
+      const partialLabel = isPartial ? " • ⚠️ ХЭСЭГЧИЛСЭН" : "";
+
+      resultMeta.textContent = `${fullPropertyMn} • ${total} зураг • ${dateStr}${modelsLabel}${partialLabel}`;
+      resultStatus.textContent = statusMn;
+      resultScore.textContent = `${finalScore}%`;
+
+      issuesList.innerHTML = uniqueIssuesMn.length
+        ? uniqueIssuesMn.map((x) => `<li>${x}</li>`).join("")
+        : "<li>Ноцтой алдаа илэрсэнгүй.</li>";
+
+      strengthsList.innerHTML = uniqueStrengthsMn.length
+        ? uniqueStrengthsMn.map((x) => `<li>${x}</li>`).join("")
+        : "<li>Ерөнхий цэвэрлэгээний түвшин хангалттай байна.</li>";
+
+      lastReportMn = [
+        `【Hachi QC Тайлан】`,
+        `📍 Обьект: ${fullPropertyMn}`,
+        `🗂 Хэсэг: ${area}`,
+        `📊 Оноо: ${finalScore}% (${statusMn})`,
+        `🖼 Зураг: ${total} ширхэг`,
+        ``,
+        `⚠️ Засах зүйлс:`,
+        uniqueIssuesMn.length ? uniqueIssuesMn.map((x) => `• ${x}`).join("\n") : "• Ноцтой алдаа илэрсэнгүй.",
+        ``,
+        `✅ Сайн зүйлс:`,
+        uniqueStrengthsMn.length ? uniqueStrengthsMn.map((x) => `• ${x}`).join("\n") : "• Ерөнхий байдал сайн."
+      ].join("\n");
+
+      lastReportJp = [
+        `【Hachi QC 清掃品質レポート】`,
+        `📍 物件: ${fullPropertyJp}`,
+        `🗂 対象: ${areaJp}`,
+        `📊 スコア: ${finalScore}%（${statusJp}）`,
+        `🖼 写真: ${total}枚`,
+        ``,
+        `⚠️ 改善が必要な点:`,
+        uniqueIssuesJp.length ? uniqueIssuesJp.map((x) => `・${x}`).join("\n") : "・重大な不備はありません。",
+        ``,
+        `✅ 良い点:`,
+        uniqueStrengthsJp.length ? uniqueStrengthsJp.map((x) => `・${x}`).join("\n") : "・全体的に良好です。"
+      ].join("\n");
+
+      currentLineLang = "jp";
+      updateLineReportView();
+      resultCard.style.display = "block";
+
+      if (recordHistory) {
+        const history = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
+        history.unshift({ property: fullPropertyMn, area, count: total, score: finalScore, date: dateStr });
+        localStorage.setItem(STORAGE_HISTORY, JSON.stringify(history.slice(0, 20)));
+        renderHistory();
+      }
+    }
+
+    async function executeBatches(batchIndicesToRun) {
       hideError();
+      retryFailedBtn.style.display = "none";
 
       const property = propertySelect.value;
       const propertyJp = propertySelect.options[propertySelect.selectedIndex].dataset.jp || property;
@@ -586,24 +800,42 @@
       const total = selectedFiles.length;
       const totalBatches = Math.ceil(total / BATCH_SIZE);
 
+      const contextChanged =
+        draftState.property !== property ||
+        draftState.room !== room ||
+        draftState.area !== area ||
+        draftState.totalBatches !== totalBatches;
+
+      if (contextChanged) {
+        draftState = {
+          property,
+          room,
+          area,
+          totalBatches,
+          completedBatches: {},
+          modelsUsed: [],
+          updatedAt: ""
+        };
+      }
+
       isAuditing = true;
       runAuditBtn.disabled = true;
       newReportBtn.disabled = true;
+      retryFailedBtn.disabled = true;
       progressBox.style.display = "block";
-      resultCard.style.display = "none";
       reportSharedOrCopied = false;
 
-      let scores = [];
-      let allIssuesMn = [];
-      let allStrengthsMn = [];
-      let allIssuesJp = [];
-      let allStrengthsJp = [];
+      const batchErrors = [];
+      const nextFailed = [];
 
-      try {
-        for (let b = 0; b < totalBatches; b++) {
-          const slice = selectedFiles.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+      for (let i = 0; i < batchIndicesToRun.length; i++) {
+        const b = batchIndicesToRun[i];
+        const slice = selectedFiles.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+        const pctBase = Math.round((i / batchIndicesToRun.length) * 100);
+
+        try {
           progressText.textContent = `Багц ${b + 1}/${totalBatches} — ${slice.length} зураг шахаж байна...`;
-          progressFill.style.width = `${Math.round(((b + 0.3) / totalBatches) * 100)}%`;
+          progressFill.style.width = `${Math.min(95, pctBase + 5)}%`;
 
           const compressed = [];
           for (const item of slice) {
@@ -611,87 +843,69 @@
           }
 
           progressText.textContent = `Багц ${b + 1}/${totalBatches} — AI шалгаж байна...`;
-          progressFill.style.width = `${Math.round(((b + 0.7) / totalBatches) * 100)}%`;
+          progressFill.style.width = `${Math.min(98, pctBase + 10)}%`;
 
           const batchResult = await analyzeBatch(property, room, area, b + 1, totalBatches, compressed);
-          if (typeof batchResult.score === "number") scores.push(batchResult.score);
-          if (Array.isArray(batchResult.issues_mn)) allIssuesMn.push(...batchResult.issues_mn);
-          if (Array.isArray(batchResult.strengths_mn)) allStrengthsMn.push(...batchResult.strengths_mn);
-          if (Array.isArray(batchResult.issues_jp)) allIssuesJp.push(...batchResult.issues_jp);
-          if (Array.isArray(batchResult.strengths_jp)) allStrengthsJp.push(...batchResult.strengths_jp);
+          draftState.completedBatches[b] = batchResult;
+          if (batchResult._modelUsed) {
+            draftState.modelsUsed.push(batchResult._modelUsed);
+          }
+          saveDraft();
+        } catch (err) {
+          nextFailed.push(b);
+          batchErrors.push(`Багц ${b + 1}: ${err.message || "Тодорхойгүй алдаа"}`);
         }
-
-        progressFill.style.width = "100%";
-        progressText.textContent = "Нэгдсэн тайлан бэлэн боллоо!";
-
-        const finalScore = scores.length
-          ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
-          : 0;
-
-        const uniqueIssuesMn = [...new Set(allIssuesMn)].filter(Boolean);
-        const uniqueStrengthsMn = [...new Set(allStrengthsMn)].filter(Boolean);
-        const uniqueIssuesJp = [...new Set(allIssuesJp)].filter(Boolean);
-        const uniqueStrengthsJp = [...new Set(allStrengthsJp)].filter(Boolean);
-
-        const dateStr = new Date().toLocaleString("ja-JP", { hour12: false });
-        const statusMn = finalScore >= 90 ? "✅ Тэнцсэн (Маш сайн)" : finalScore >= 75 ? "⚠️ Хэвийн (Бага засвар)" : "❌ Дахин цэвэрлэх шаардлагатай";
-        const statusJp = finalScore >= 90 ? "✅ 合格（非常に良好）" : finalScore >= 75 ? "⚠️ 概ね良好（軽微な修正）" : "❌ 再清掃が必要";
-
-        resultMeta.textContent = `${fullPropertyMn} • ${total} зураг • ${dateStr}`;
-        resultStatus.textContent = statusMn;
-        resultScore.textContent = `${finalScore}%`;
-
-        issuesList.innerHTML = uniqueIssuesMn.length
-          ? uniqueIssuesMn.map((x) => `<li>${x}</li>`).join("")
-          : "<li>Ноцтой алдаа илэрсэнгүй.</li>";
-
-        strengthsList.innerHTML = uniqueStrengthsMn.length
-          ? uniqueStrengthsMn.map((x) => `<li>${x}</li>`).join("")
-          : "<li>Ерөнхий цэвэрлэгээний түвшин хангалттай байна.</li>";
-
-        lastReportMn = [
-          `【Hachi QC Тайлан】`,
-          `📍 Обьект: ${fullPropertyMn}`,
-          `🗂 Хэсэг: ${area}`,
-          `📊 Оноо: ${finalScore}% (${statusMn})`,
-          `🖼 Зураг: ${total} ширхэг`,
-          ``,
-          `⚠️ Засах зүйлс:`,
-          uniqueIssuesMn.length ? uniqueIssuesMn.map((x) => `• ${x}`).join("\n") : "• Ноцтой алдаа илэрсэнгүй.",
-          ``,
-          `✅ Сайн зүйлс:`,
-          uniqueStrengthsMn.length ? uniqueStrengthsMn.map((x) => `• ${x}`).join("\n") : "• Ерөнхий байдал сайн."
-        ].join("\n");
-
-        lastReportJp = [
-          `【Hachi QC 清掃品質レポート】`,
-          `📍 物件: ${fullPropertyJp}`,
-          `🗂 対象: ${areaJp}`,
-          `📊 スコア: ${finalScore}%（${statusJp}）`,
-          `🖼 写真: ${total}枚`,
-          ``,
-          `⚠️ 改善が必要な点:`,
-          uniqueIssuesJp.length ? uniqueIssuesJp.map((x) => `・${x}`).join("\n") : "・重大な不備はありません。",
-          ``,
-          `✅ 良い点:`,
-          uniqueStrengthsJp.length ? uniqueStrengthsJp.map((x) => `・${x}`).join("\n") : "・全体的に良好です。"
-        ].join("\n");
-
-        currentLineLang = "jp";
-        updateLineReportView();
-        resultCard.style.display = "block";
-
-        const history = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
-        history.unshift({ property: fullPropertyMn, area, count: total, score: finalScore, date: dateStr });
-        localStorage.setItem(STORAGE_HISTORY, JSON.stringify(history.slice(0, 20)));
-        renderHistory();
-      } catch (err) {
-        showError(err.message || "Тодорхойгүй алдаа гарлаа.");
-      } finally {
-        isAuditing = false;
-        newReportBtn.disabled = false;
-        runAuditBtn.disabled = selectedFiles.length === 0;
       }
+
+      failedBatchIndices = nextFailed;
+      progressFill.style.width = "100%";
+
+      const completedCount = Object.keys(draftState.completedBatches).length;
+
+      if (failedBatchIndices.length > 0) {
+        progressText.textContent = `Дууссан: ${completedCount}/${totalBatches} багц • Алдаатай: ${failedBatchIndices.length}`;
+        showError(batchErrors.join("\n"));
+        retryFailedBtn.style.display = "block";
+        if (completedCount > 0) {
+          renderCombinedReport({
+            fullPropertyMn,
+            fullPropertyJp,
+            area,
+            areaJp,
+            total,
+            isPartial: true,
+            recordHistory: false
+          });
+        }
+      } else {
+        progressText.textContent = "Нэгдсэн тайлан бэлэн боллоо!";
+        renderCombinedReport({
+          fullPropertyMn,
+          fullPropertyJp,
+          area,
+          areaJp,
+          total,
+          isPartial: false,
+          recordHistory: true
+        });
+        clearDraft();
+      }
+
+      isAuditing = false;
+      newReportBtn.disabled = false;
+      retryFailedBtn.disabled = false;
+      runAuditBtn.disabled = selectedFiles.length === 0;
+    }
+
+    runAuditBtn.addEventListener("click", async () => {
+      const totalBatches = Math.ceil(selectedFiles.length / BATCH_SIZE);
+      const allIndices = Array.from({ length: totalBatches }, (_, idx) => idx);
+      await executeBatches(allIndices);
+    });
+
+    retryFailedBtn.addEventListener("click", async () => {
+      if (!failedBatchIndices.length || isAuditing) return;
+      await executeBatches([...failedBatchIndices]);
     });
 
     copyReportBtn.addEventListener("click", async () => {
@@ -728,6 +942,9 @@
       reportSharedOrCopied = false;
 
       roomInput.value = "";
+      qrBadge.style.display = "none";
+      qrBadge.textContent = "";
+      clearDraft();
       hideError();
       renderThumbs();
 
@@ -747,6 +964,7 @@
     });
 
     applyUrlParams();
+    restoreDraftNotice();
     renderHistory();
   </script>
 </body>
