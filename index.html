@@ -177,7 +177,7 @@
             <option value="Бүх өрөө (Ор, Гал тогоо, Угаалгын өрөө, Шал)" data-jp="全室（ベッド・キッチン・水回り・床）">Бүх өрөө (Бүх хэсэг)</option>
             <option value="Унтлагын өрөө / Ор засалт" data-jp="寝室／ベッドメイキング">Унтлагын өрөө / Ор засалт</option>
             <option value="Гал тогоо / Гоожуур" data-jp="キッチン／シンク">Гал тогоо / Гоожуур</option>
-            <option value="Угаалгын өрөө / Крант / Толь" data-jp="浴室・洗面／水栓／鏡">Угаалгын өрөө / Кран / Толь</option>
+            <option value="Угаалгын өрөө / Крант / Толь" data-jp="浴室・洗面／水栓／鏡">Угаалгын өрөө / Крант / Толь</option>
             <option value="Шал / Зочны хэсэг / Тагт" data-jp="床／リビング／バルコニー">Шал / Зочны хэсэг / Тагт</option>
           </select>
         </div>
@@ -249,6 +249,7 @@
         <div class="row-actions" style="margin-top: 10px;">
           <button class="btn-secondary" id="copyReportBtn" type="button">📋 Хуулах</button>
           <button class="btn-line" id="shareLineBtn" type="button">LINE руу илгээх</button>
+          <button class="btn-secondary" id="newReportBtn" type="button">🔄 Шинэ тайлан бэлтгэх</button>
         </div>
       </div>
     </section>
@@ -273,6 +274,8 @@
     let currentLineLang = "jp";
     let lastReportMn = "";
     let lastReportJp = "";
+    let isAuditing = false;
+    let reportSharedOrCopied = false;
 
     const propertySelect = document.getElementById("propertySelect");
     const areaSelect = document.getElementById("areaSelect");
@@ -299,6 +302,7 @@
     const langMnBtn = document.getElementById("langMnBtn");
     const copyReportBtn = document.getElementById("copyReportBtn");
     const shareLineBtn = document.getElementById("shareLineBtn");
+    const newReportBtn = document.getElementById("newReportBtn");
     const historyList = document.getElementById("historyList");
     const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
@@ -394,6 +398,11 @@
       errorBox.textContent = "";
     }
 
+    function hasUnsavedWork() {
+      const hasResult = resultCard.style.display !== "none" || Boolean(lastReportMn || lastReportJp);
+      return selectedFiles.length > 0 || (hasResult && !reportSharedOrCopied);
+    }
+
     function renderThumbs() {
       thumbsGrid.innerHTML = "";
       selectedFiles.forEach((item, index) => {
@@ -417,7 +426,7 @@
         thumbsGrid.appendChild(wrap);
       });
       photoCountLabel.textContent = `${selectedFiles.length} зураг сонгогдсон`;
-      runAuditBtn.disabled = selectedFiles.length === 0;
+      runAuditBtn.disabled = selectedFiles.length === 0 || isAuditing;
     }
 
     function addFiles(fileList) {
@@ -453,6 +462,9 @@
     });
 
     clearPhotosBtn.addEventListener("click", () => {
+      if (selectedFiles.length > 0 && !confirm(`${selectedFiles.length} зургийг устгах уу?`)) {
+        return;
+      }
       selectedFiles.forEach((item) => URL.revokeObjectURL(item.previewUrl));
       selectedFiles = [];
       hideError();
@@ -550,6 +562,7 @@
     }
 
     clearHistoryBtn.addEventListener("click", () => {
+      if (!confirm("Шалгалтын түүхийг бүгдийг арилгах уу?")) return;
       localStorage.removeItem(STORAGE_HISTORY);
       renderHistory();
     });
@@ -573,9 +586,12 @@
       const total = selectedFiles.length;
       const totalBatches = Math.ceil(total / BATCH_SIZE);
 
+      isAuditing = true;
       runAuditBtn.disabled = true;
+      newReportBtn.disabled = true;
       progressBox.style.display = "block";
       resultCard.style.display = "none";
+      reportSharedOrCopied = false;
 
       let scores = [];
       let allIssuesMn = [];
@@ -672,6 +688,8 @@
       } catch (err) {
         showError(err.message || "Тодорхойгүй алдаа гарлаа.");
       } finally {
+        isAuditing = false;
+        newReportBtn.disabled = false;
         runAuditBtn.disabled = selectedFiles.length === 0;
       }
     });
@@ -679,6 +697,7 @@
     copyReportBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(lineReportText.textContent);
+        reportSharedOrCopied = true;
         copyReportBtn.textContent = "✅ Хуулсан";
         setTimeout(() => { copyReportBtn.textContent = "📋 Хуулах"; }, 1800);
       } catch {
@@ -687,8 +706,44 @@
     });
 
     shareLineBtn.addEventListener("click", () => {
+      reportSharedOrCopied = true;
       const url = `https://line.me/R/share?text=${encodeURIComponent(lineReportText.textContent)}`;
       window.open(url, "_blank");
+    });
+
+    newReportBtn.addEventListener("click", () => {
+      if (isAuditing) return;
+      if (hasUnsavedWork()) {
+        const msg = reportSharedOrCopied
+          ? "Одоогийн зургуудыг цэвэрлэж шинэ тайлан бэлтгэх үү?"
+          : "Тайланг хуулаагүй эсвэл LINE руу илгээгээгүй байна. Цэвэрлээд шинэ тайлан бэлтгэх үү?";
+        if (!confirm(msg)) return;
+      }
+
+      selectedFiles.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      selectedFiles = [];
+      lastReportMn = "";
+      lastReportJp = "";
+      currentLineLang = "jp";
+      reportSharedOrCopied = false;
+
+      roomInput.value = "";
+      hideError();
+      renderThumbs();
+
+      progressBox.style.display = "none";
+      progressFill.style.width = "0%";
+      progressText.textContent = "Бэлтгэж байна...";
+      resultCard.style.display = "none";
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    window.addEventListener("beforeunload", (e) => {
+      if (isAuditing || hasUnsavedWork()) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
     });
 
     applyUrlParams();
