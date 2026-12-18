@@ -81,16 +81,6 @@
     }
     .upload-zone:hover { border-color: var(--gold); background: var(--gold-dim); }
     .upload-zone p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
-    .privacy-note {
-      margin: 10px 0 0; font-size: 11px; color: var(--muted);
-      background: rgba(229, 184, 59, 0.08); border: 1px solid rgba(229, 184, 59, 0.25);
-      border-radius: 8px; padding: 7px 10px;
-    }
-    .qr-badge {
-      margin-top: 10px; padding: 7px 10px; border-radius: 8px;
-      background: rgba(46, 204, 113, 0.12); border: 1px solid rgba(46, 204, 113, 0.35);
-      color: #a9f0c5; font-size: 12px; display: none;
-    }
     .thumbs { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
     .thumb-wrap { position: relative; aspect-ratio: 1 / 1; border-radius: 9px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); }
     .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -164,7 +154,7 @@
       <div class="infinity-badge">∞</div>
       <div>
         <div class="brand-title">Hachi QC</div>
-        <div class="brand-sub">ハチ株式会社 • Багц чанар шалгагч (gemini-3.8-flash)</div>
+        <div class="brand-sub">ハチ株式会社 • Багц чанар шалгагч</div>
       </div>
     </div>
     <div class="header-actions">
@@ -202,11 +192,6 @@
           </select>
         </div>
       </div>
-      <div style="margin-top: 10px;">
-        <label for="roomInput">Өрөө / Нэгж (QR-аас автоматаар бөглөгдөнө)</label>
-        <input id="roomInput" type="text" placeholder="Жишээ: 101, 2F, FULL" />
-      </div>
-      <div id="qrBadge" class="qr-badge"></div>
     </section>
 
     <section class="card">
@@ -216,9 +201,6 @@
         <div style="font-size: 20px; font-weight: 700; color: var(--gold);">+ Зургууд сонгох</div>
         <p>8 зурагтай багц болгон автоматаар шалгаж, 1 нэгдсэн тайлан гаргана (max 1024px шахалт)</p>
       </label>
-      <div class="privacy-note">
-        ⚠️ Анхаар: Зочны хувийн эд зүйлс, паспорт, нэр хаягтай зураг оруулахгүй байхыг анхаарна уу. Зөвхөн цэвэрлэсэн хоосон өрөөний зураг сонгоно уу.
-      </div>
 
       <div class="row-actions">
         <span id="photoCountLabel" style="font-size: 13px; color: var(--muted);">0 зураг сонгогдсон</span>
@@ -242,7 +224,7 @@
     </section>
 
     <section class="card" id="resultCard" style="display: none;">
-      <h2>3. Нэгдсэн шалгалтын тайлан</h2>
+      <h2>3. Нэгдсэн шалгалтын тайлан (Монгол)</h2>
       <div class="score-banner">
         <div>
           <div id="resultMeta" style="font-size: 13px; color: var(--muted);"></div>
@@ -290,13 +272,14 @@
     <div class="modal">
       <h2 style="margin: 0 0 10px; font-size: 16px; color: var(--gold);">⚙️ Gemini API тохиргоо</h2>
       <p style="margin: 0 0 12px; font-size: 12px; color: var(--muted);">
-        API түлхүүр таны төхөөрөмжийн хөтөч (localStorage) дээр л хадгалагдана. Загвар нь gemini-3.8-flash дээр түгжигдсэн.
+        API түлхүүр таны төхөөрөмжийн хөтөч (localStorage) дээр л хадгалагдана. GitHub болон бусдад харагдахгүй.
       </p>
       <label for="apiKeyInput">Gemini API Key</label>
       <input id="apiKeyInput" type="password" placeholder="AIza..." />
       <label for="modelSelect" style="margin-top: 10px;">Загвар (Model)</label>
-      <select id="modelSelect" disabled>
-        <option value="gemini-3.8-flash">gemini-3.8-flash (Locked)</option>
+      <select id="modelSelect">
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Хурдан, хэмнэлттэй)</option>
+        <option value="gemini-2.5-pro">gemini-2.5-pro (Өндөр нарийвчлалтай)</option>
       </select>
       <div class="row-actions" style="margin-top: 16px; justify-content: flex-end;">
         <button class="btn-secondary" id="closeSettingsBtn" type="button">Хаах</button>
@@ -307,15 +290,10 @@
 
   <script>
     const STORAGE_KEY = "hachi_qc_api_key";
-    const STORAGE_MODEL = "hachi_qc_model_v2";
+    const STORAGE_MODEL = "hachi_qc_model";
     const STORAGE_HISTORY = "hachi_qc_history";
-    const LOCKED_MODEL = "gemini-3.8-flash";
     const MAX_PHOTOS = 50;
     const BATCH_SIZE = 8;
-
-    // Retire legacy cached model key so older IDs cannot override gemini-3.8-flash
-    localStorage.removeItem("hachi_qc_model");
-    localStorage.setItem(STORAGE_MODEL, LOCKED_MODEL);
 
     let selectedFiles = [];
     let currentLineLang = "jp";
@@ -332,8 +310,6 @@
 
     const propertySelect = document.getElementById("propertySelect");
     const areaSelect = document.getElementById("areaSelect");
-    const roomInput = document.getElementById("roomInput");
-    const qrBadge = document.getElementById("qrBadge");
     const photoInput = document.getElementById("photoInput");
     const uploadZone = document.getElementById("uploadZone");
     const photoCountLabel = document.getElementById("photoCountLabel");
@@ -359,47 +335,6 @@
     const historyList = document.getElementById("historyList");
     const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
-    function applyQrParams() {
-      const params = new URLSearchParams(window.location.search);
-      const p = (params.get("p") || "").trim();
-      const r = (params.get("r") || "").trim();
-      if (!p && !r) return;
-
-      let matchedLabel = "";
-      if (p) {
-        const pLower = p.toLowerCase();
-        const options = Array.from(propertySelect.options);
-        const match = options.find((opt) =>
-          opt.value.toLowerCase().includes(pLower) ||
-          (opt.dataset.jp || "").toLowerCase().includes(pLower) ||
-          opt.textContent.toLowerCase().includes(pLower)
-        );
-        if (match) {
-          propertySelect.value = match.value;
-          matchedLabel = match.textContent;
-        } else {
-          // Ensure unknown property names from QR codes are still visible as selectable option
-          const customOpt = document.createElement("option");
-          customOpt.value = p;
-          customOpt.dataset.jp = p;
-          customOpt.textContent = p;
-          propertySelect.insertBefore(customOpt, propertySelect.firstChild);
-          propertySelect.value = p;
-          matchedLabel = p;
-        }
-      }
-
-      if (r) {
-        roomInput.value = r;
-      }
-
-      const parts = [];
-      if (matchedLabel) parts.push(`Обьект: ${matchedLabel}`);
-      if (r) parts.push(`Өрөө: ${r}`);
-      qrBadge.textContent = `QR скан хийгдлээ — ${parts.join(" • ")}`;
-      qrBadge.style.display = "block";
-    }
-
     function updateLineReportView() {
       langJpBtn.classList.toggle("active", currentLineLang === "jp");
       langMnBtn.classList.toggle("active", currentLineLang === "mn");
@@ -416,7 +351,7 @@
 
     function openSettings() {
       apiKeyInput.value = localStorage.getItem(STORAGE_KEY) || "";
-      modelSelect.value = LOCKED_MODEL;
+      modelSelect.value = localStorage.getItem(STORAGE_MODEL) || "gemini-3.5-flash-lite";
       settingsModal.style.display = "flex";
     }
 
@@ -427,7 +362,7 @@
     });
     saveSettingsBtn.addEventListener("click", () => {
       localStorage.setItem(STORAGE_KEY, apiKeyInput.value.trim());
-      localStorage.setItem(STORAGE_MODEL, LOCKED_MODEL);
+      localStorage.setItem(STORAGE_MODEL, modelSelect.value);
       settingsModal.style.display = "none";
       updateApiStatus();
     });
@@ -442,18 +377,8 @@
       errorBox.textContent = "";
     }
 
-    function renderListSafely(container, items, fallbackText) {
-      container.textContent = "";
-      const list = items.length ? items : [fallbackText];
-      list.forEach((text) => {
-        const li = document.createElement("li");
-        li.textContent = String(text);
-        container.appendChild(li);
-      });
-    }
-
     function renderThumbs() {
-      thumbsGrid.textContent = "";
+      thumbsGrid.innerHTML = "";
       selectedFiles.forEach((item, index) => {
         const wrap = document.createElement("div");
         wrap.className = "thumb-wrap";
@@ -550,26 +475,10 @@
       });
     }
 
-    function safeParseJson(rawText) {
-      if (typeof rawText !== "string" || !rawText.trim()) return null;
-      try {
-        return JSON.parse(rawText);
-      } catch {
-        const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
-        try {
-          return JSON.parse(cleaned);
-        } catch {
-          return null;
-        }
-      }
-    }
-
-    async function analyzeBatch(apiKey, property, room, area, batchIndex, totalBatches, compressedImages) {
-      const roomLine = room ? `Өрөө: ${room}` : "Өрөө: заагаагүй";
+    async function analyzeBatch(apiKey, model, property, area, batchIndex, totalBatches, compressedImages) {
       const prompt = [
         "Та бол Токиогийн зочид буудал болон минпакү өрөөний цэвэрлэгээний чанар шалгагч (Hachi QC).",
         `Обьект: ${property}`,
-        roomLine,
         `Хэсэг: ${area}`,
         `Багц: ${batchIndex}/${totalBatches}`,
         "Доорх зургуудыг нягталж шалгаад ЗӨВХӨН дараах JSON бүтцээр монгол (mn) болон албаны япон (jp) хэлээр зэрэг хариу өгнө үү:",
@@ -581,7 +490,7 @@
         parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
       });
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(LOCKED_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -597,55 +506,27 @@
       }
 
       const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      const parsed = safeParseJson(rawText);
-      if (!parsed || typeof parsed !== "object") {
-        throw new Error(`Багц ${batchIndex}/${totalBatches}: AI хариу JSON форматтай байсангүй. Дахин оролдоно уу.`);
-      }
-      return parsed;
-    }
-
-    function loadHistorySafely() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      return JSON.parse(rawText);
     }
 
     function renderHistory() {
-      const items = loadHistorySafely();
-      historyList.textContent = "";
+      const items = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       if (!items.length) {
         historyList.textContent = "Одоогоор шалгалтын түүх байхгүй байна.";
         return;
       }
-
+      historyList.innerHTML = "";
       items.slice(0, 10).forEach((it) => {
         const row = document.createElement("div");
         row.className = "history-item";
-
-        const info = document.createElement("div");
-        const title = document.createElement("strong");
-        title.textContent = String(it.property || "") + (it.room ? ` (${String(it.room)})` : "");
-        info.appendChild(title);
-        info.appendChild(document.createTextNode(` • ${Number(it.count) || 0} зураг`));
-        info.appendChild(document.createElement("br"));
-
-        const meta = document.createElement("span");
-        meta.style.color = "var(--muted)";
-        meta.style.fontSize = "11px";
-        meta.textContent = `${String(it.date || "")} • ${String(it.area || "")}`;
-        info.appendChild(meta);
-
-        const scoreEl = document.createElement("div");
-        scoreEl.style.fontWeight = "800";
-        scoreEl.style.color = "var(--gold)";
-        scoreEl.textContent = `${Number(it.score) || 0}%`;
-
-        row.appendChild(info);
-        row.appendChild(scoreEl);
+        row.innerHTML = `
+          <div>
+            <strong>${it.property}</strong> • ${it.count} зураг<br/>
+            <span style="color: var(--muted); font-size: 11px;">${it.date} • ${it.area}</span>
+          </div>
+          <div style="font-weight: 800; color: var(--gold);">${it.score}%</div>
+        `;
         historyList.appendChild(row);
       });
     }
@@ -658,6 +539,7 @@
     runAuditBtn.addEventListener("click", async () => {
       hideError();
       const apiKey = (localStorage.getItem(STORAGE_KEY) || "").trim();
+      const model = localStorage.getItem(STORAGE_MODEL) || "gemini-3.5-flash-lite";
       if (!apiKey) {
         openSettings();
         showError("Эхлээд баруун дээд ⚙️ API товч дээр дарж Gemini API Key-ээ хадгална уу.");
@@ -665,10 +547,9 @@
       }
 
       const property = propertySelect.value;
-      const propertyJp = propertySelect.options[propertySelect.selectedIndex]?.dataset.jp || property;
-      const room = roomInput.value.trim();
+      const propertyJp = propertySelect.options[propertySelect.selectedIndex].dataset.jp || property;
       const area = areaSelect.value;
-      const areaJp = areaSelect.options[areaSelect.selectedIndex]?.dataset.jp || area;
+      const areaJp = areaSelect.options[areaSelect.selectedIndex].dataset.jp || area;
       const total = selectedFiles.length;
       const totalBatches = Math.ceil(total / BATCH_SIZE);
 
@@ -676,8 +557,7 @@
       progressBox.style.display = "block";
       resultCard.style.display = "none";
 
-      let weightedScoreSum = 0;
-      let weightedCount = 0;
+      let scores = [];
       let allIssuesMn = [];
       let allStrengthsMn = [];
       let allIssuesJp = [];
@@ -694,15 +574,11 @@
             compressed.push(await compressImage(item.file));
           }
 
-          progressText.textContent = `Багц ${b + 1}/${totalBatches} — AI (${LOCKED_MODEL}) шалгаж байна...`;
+          progressText.textContent = `Багц ${b + 1}/${totalBatches} — AI шалгаж байна...`;
           progressFill.style.width = `${Math.round(((b + 0.7) / totalBatches) * 100)}%`;
 
-          const batchResult = await analyzeBatch(apiKey, property, room, area, b + 1, totalBatches, compressed);
-          if (typeof batchResult.score === "number" && Number.isFinite(batchResult.score)) {
-            const clamped = Math.max(0, Math.min(100, batchResult.score));
-            weightedScoreSum += clamped * slice.length;
-            weightedCount += slice.length;
-          }
+          const batchResult = await analyzeBatch(apiKey, model, property, area, b + 1, totalBatches, compressed);
+          if (typeof batchResult.score === "number") scores.push(batchResult.score);
           if (Array.isArray(batchResult.issues_mn)) allIssuesMn.push(...batchResult.issues_mn);
           if (Array.isArray(batchResult.strengths_mn)) allStrengthsMn.push(...batchResult.strengths_mn);
           if (Array.isArray(batchResult.issues_jp)) allIssuesJp.push(...batchResult.issues_jp);
@@ -712,29 +588,34 @@
         progressFill.style.width = "100%";
         progressText.textContent = "Нэгдсэн тайлан бэлэн боллоо!";
 
-        const finalScore = weightedCount ? Math.round(weightedScoreSum / weightedCount) : 0;
+        const finalScore = scores.length
+          ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
+          : 0;
 
-        const uniqueIssuesMn = [...new Set(allIssuesMn.map((x) => String(x || "").trim()).filter(Boolean))];
-        const uniqueStrengthsMn = [...new Set(allStrengthsMn.map((x) => String(x || "").trim()).filter(Boolean))];
-        const uniqueIssuesJp = [...new Set(allIssuesJp.map((x) => String(x || "").trim()).filter(Boolean))];
-        const uniqueStrengthsJp = [...new Set(allStrengthsJp.map((x) => String(x || "").trim()).filter(Boolean))];
+        const uniqueIssuesMn = [...new Set(allIssuesMn)].filter(Boolean);
+        const uniqueStrengthsMn = [...new Set(allStrengthsMn)].filter(Boolean);
+        const uniqueIssuesJp = [...new Set(allIssuesJp)].filter(Boolean);
+        const uniqueStrengthsJp = [...new Set(allStrengthsJp)].filter(Boolean);
 
         const dateStr = new Date().toLocaleString("ja-JP", { hour12: false });
         const statusMn = finalScore >= 90 ? "✅ Тэнцсэн (Маш сайн)" : finalScore >= 75 ? "⚠️ Хэвийн (Бага засвар)" : "❌ Дахин цэвэрлэх шаардлагатай";
         const statusJp = finalScore >= 90 ? "✅ 合格（非常に良好）" : finalScore >= 75 ? "⚠️ 概ね良好（軽微な修正）" : "❌ 再清掃が必要";
-        const roomLabelMn = room ? ` • Өрөө: ${room}` : "";
-        const roomLabelJp = room ? `（${room}）` : "";
 
-        resultMeta.textContent = `${property}${roomLabelMn} • ${total} зураг • ${dateStr}`;
+        resultMeta.textContent = `${property} • ${total} зураг • ${dateStr}`;
         resultStatus.textContent = statusMn;
         resultScore.textContent = `${finalScore}%`;
 
-        renderListSafely(issuesList, uniqueIssuesMn, "Ноцтой алдаа илэрсэнгүй.");
-        renderListSafely(strengthsList, uniqueStrengthsMn, "Ерөнхий цэвэрлэгээний түвшин хангалттай байна.");
+        issuesList.innerHTML = uniqueIssuesMn.length
+          ? uniqueIssuesMn.map((x) => `<li>${x}</li>`).join("")
+          : "<li>Ноцтой алдаа илэрсэнгүй.</li>";
+
+        strengthsList.innerHTML = uniqueStrengthsMn.length
+          ? uniqueStrengthsMn.map((x) => `<li>${x}</li>`).join("")
+          : "<li>Ерөнхий цэвэрлэгээний түвшин хангалттай байна.</li>";
 
         lastReportMn = [
           `【Hachi QC Тайлан】`,
-          `📍 Обьект: ${property}${room ? ` (${room})` : ""}`,
+          `📍 Обьект: ${property}`,
           `🗂 Хэсэг: ${area}`,
           `📊 Оноо: ${finalScore}% (${statusMn})`,
           `🖼 Зураг: ${total} ширхэг`,
@@ -748,7 +629,7 @@
 
         lastReportJp = [
           `【Hachi QC 清掃品質レポート】`,
-          `📍 物件: ${propertyJp}${roomLabelJp}`,
+          `📍 物件: ${propertyJp}`,
           `🗂 対象: ${areaJp}`,
           `📊 スコア: ${finalScore}%（${statusJp}）`,
           `🖼 写真: ${total}枚`,
@@ -764,12 +645,12 @@
         updateLineReportView();
         resultCard.style.display = "block";
 
-        const history = loadHistorySafely();
-        history.unshift({ property, room, area, count: total, score: finalScore, date: dateStr });
+        const history = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
+        history.unshift({ property, area, count: total, score: finalScore, date: dateStr });
         localStorage.setItem(STORAGE_HISTORY, JSON.stringify(history.slice(0, 20)));
         renderHistory();
       } catch (err) {
-        showError(err?.message || "Тодорхойгүй алдаа гарлаа.");
+        showError(err.message || "Тодорхойгүй алдаа гарлаа.");
       } finally {
         runAuditBtn.disabled = selectedFiles.length === 0;
       }
@@ -790,7 +671,6 @@
       window.open(url, "_blank");
     });
 
-    applyQrParams();
     updateApiStatus();
     renderHistory();
   </script>
