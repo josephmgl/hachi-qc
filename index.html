@@ -21,7 +21,7 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Hiragino Kaku Gothic ProN", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
@@ -103,6 +103,15 @@
       background: #06c755; color: #fff; border: none; border-radius: 10px;
       padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
     }
+    .lang-toggle {
+      display: inline-flex; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 2px; gap: 2px;
+    }
+    .lang-btn {
+      background: transparent; color: var(--muted); border: none;
+      border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .lang-btn.active { background: var(--gold); color: #111; }
     .progress-box {
       margin-top: 12px; padding: 12px; border-radius: 12px;
       background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; display: none;
@@ -161,25 +170,25 @@
         <div>
           <label for="propertySelect">Обьект (Токио)</label>
           <select id="propertySelect">
-            <option value="Шимомарүко (Shimomaruko)">Шимомарүко (Shimomaruko)</option>
-            <option value="Нишиогикүбо (Nishiogikubo)">Нишиогикүбо (Nishiogikubo)</option>
-            <option value="Кагуразака (Kagurazaka)">Кагуразака (Kagurazaka)</option>
-            <option value="Акебонобаши (Akebonobashi)">Акебонобаши (Akebonobashi)</option>
-            <option value="Оомори (Oomori)">Оомори (Oomori)</option>
-            <option value="Асакүса SKY (Asakusa SKY)">Асакүса SKY (Asakusa SKY)</option>
-            <option value="Накано Luxe (Nakano Luxe)">Накано Luxe (Nakano Luxe)</option>
-            <option value="Шибадаймон / Даймон (Shibadaimon / Daimon)">Шибадаймон / Даймон</option>
-            <option value="Бусад обьект">Бусад обьект</option>
+            <option value="Шимомарүко (Shimomaruko)" data-jp="下丸子（Shimomaruko）">Шимомарүко (Shimomaruko)</option>
+            <option value="Нишиогикүбо (Nishiogikubo)" data-jp="西荻窪（Nishiogikubo）">Нишиогикүбо (Nishiogikubo)</option>
+            <option value="Кагуразака (Kagurazaka)" data-jp="神楽坂（Kagurazaka）">Кагуразака (Kagurazaka)</option>
+            <option value="Акебонобаши (Akebonobashi)" data-jp="曙橋（Akebonobashi）">Акебонобаши (Akebonobashi)</option>
+            <option value="Оомори (Oomori)" data-jp="大森（Oomori）">Оомори (Oomori)</option>
+            <option value="Асакүса SKY (Asakusa SKY)" data-jp="浅草SKY（Asakusa SKY）">Асакүса SKY (Asakusa SKY)</option>
+            <option value="Накано Luxe (Nakano Luxe)" data-jp="中野Luxe（Nakano Luxe）">Накано Luxe (Nakano Luxe)</option>
+            <option value="Шибадаймон / Даймон (Shibadaimon / Daimon)" data-jp="芝大門／大門">Шибадаймон / Даймон</option>
+            <option value="Бусад обьект" data-jp="その他物件">Бусад обьект</option>
           </select>
         </div>
         <div>
           <label for="areaSelect">Шалгах хэсэг</label>
           <select id="areaSelect">
-            <option value="Бүх өрөө (Ор, Гал тогоо, Угаалгын өрөө, Шал)">Бүх өрөө (Бүх хэсэг)</option>
-            <option value="Унтлагын өрөө / Ор засалт">Унтлагын өрөө / Ор засалт</option>
-            <option value="Гал тогоо / Гоожуур">Гал тогоо / Гоожуур</option>
-            <option value="Угаалгын өрөө / Кран / Толь">Угаалгын өрөө / Кран / Толь</option>
-            <option value="Шал / Зочны хэсэг / Тагт">Шал / Зочны хэсэг / Тагт</option>
+            <option value="Бүх өрөө (Ор, Гал тогоо, Угаалгын өрөө, Шал)" data-jp="全室（ベッド・キッチン・水回り・床）">Бүх өрөө (Бүх хэсэг)</option>
+            <option value="Унтлагын өрөө / Ор засалт" data-jp="寝室／ベッドメイキング">Унтлагын өрөө / Ор засалт</option>
+            <option value="Гал тогоо / Гоожуур" data-jp="キッチン／シンク">Гал тогоо / Гоожуур</option>
+            <option value="Угаалгын өрөө / Кран / Толь" data-jp="浴室・洗面／水栓／鏡">Угаалгын өрөө / Кран / Толь</option>
+            <option value="Шал / Зочны хэсэг / Тагт" data-jp="床／リビング／バルコニー">Шал / Зочны хэсэг / Тагт</option>
           </select>
         </div>
       </div>
@@ -215,7 +224,7 @@
     </section>
 
     <section class="card" id="resultCard" style="display: none;">
-      <h2>3. Нэгдсэн шалгалтын тайлан</h2>
+      <h2>3. Нэгдсэн шалгалтын тайлан (Монгол)</h2>
       <div class="score-banner">
         <div>
           <div id="resultMeta" style="font-size: 13px; color: var(--muted);"></div>
@@ -235,7 +244,13 @@
       </div>
 
       <div>
-        <div class="sub-head">LINE тайлангийн ноорог</div>
+        <div class="row-actions" style="margin-top: 0; margin-bottom: 6px;">
+          <div class="sub-head" style="margin: 0;">LINE тайлангийн ноорог</div>
+          <div class="lang-toggle" role="group" aria-label="LINE report language">
+            <button type="button" class="lang-btn active" id="langJpBtn">🇯🇵 日本語 (LINE)</button>
+            <button type="button" class="lang-btn" id="langMnBtn">🇲🇳 Монгол</button>
+          </div>
+        </div>
         <div class="line-box" id="lineReportText"></div>
         <div class="row-actions" style="margin-top: 10px;">
           <button class="btn-secondary" id="copyReportBtn" type="button">📋 Хуулах</button>
@@ -281,6 +296,9 @@
     const BATCH_SIZE = 8;
 
     let selectedFiles = [];
+    let currentLineLang = "jp";
+    let lastReportMn = "";
+    let lastReportJp = "";
 
     const apiDot = document.getElementById("apiDot");
     const openSettingsBtn = document.getElementById("openSettingsBtn");
@@ -310,10 +328,21 @@
     const issuesList = document.getElementById("issuesList");
     const strengthsList = document.getElementById("strengthsList");
     const lineReportText = document.getElementById("lineReportText");
+    const langJpBtn = document.getElementById("langJpBtn");
+    const langMnBtn = document.getElementById("langMnBtn");
     const copyReportBtn = document.getElementById("copyReportBtn");
     const shareLineBtn = document.getElementById("shareLineBtn");
     const historyList = document.getElementById("historyList");
     const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+    function updateLineReportView() {
+      langJpBtn.classList.toggle("active", currentLineLang === "jp");
+      langMnBtn.classList.toggle("active", currentLineLang === "mn");
+      lineReportText.textContent = currentLineLang === "jp" ? lastReportJp : lastReportMn;
+    }
+
+    langJpBtn.addEventListener("click", () => { currentLineLang = "jp"; updateLineReportView(); });
+    langMnBtn.addEventListener("click", () => { currentLineLang = "mn"; updateLineReportView(); });
 
     function updateApiStatus() {
       const key = (localStorage.getItem(STORAGE_KEY) || "").trim();
@@ -452,8 +481,8 @@
         `Обьект: ${property}`,
         `Хэсэг: ${area}`,
         `Багц: ${batchIndex}/${totalBatches}`,
-        "Доорх зургуудыг нягталж шалгаад ЗӨВХӨН дараах JSON бүтцээр монгол хэлээр хариу өгнө үү:",
-        `{"score": 0-100 тоо, "issues": ["алдаа 1", "алдаа 2"], "strengths": ["сайн зүйл 1"]}`
+        "Доорх зургуудыг нягталж шалгаад ЗӨВХӨН дараах JSON бүтцээр монгол (mn) болон албаны япон (jp) хэлээр зэрэг хариу өгнө үү:",
+        `{"score": 0-100 тоо, "issues_mn": ["алдаа 1"], "strengths_mn": ["сайн зүйл 1"], "issues_jp": ["改善点1"], "strengths_jp": ["良い点1"]}`
       ].join("\n");
 
       const parts = [{ text: prompt }];
@@ -518,7 +547,9 @@
       }
 
       const property = propertySelect.value;
+      const propertyJp = propertySelect.options[propertySelect.selectedIndex].dataset.jp || property;
       const area = areaSelect.value;
+      const areaJp = areaSelect.options[areaSelect.selectedIndex].dataset.jp || area;
       const total = selectedFiles.length;
       const totalBatches = Math.ceil(total / BATCH_SIZE);
 
@@ -527,8 +558,10 @@
       resultCard.style.display = "none";
 
       let scores = [];
-      let allIssues = [];
-      let allStrengths = [];
+      let allIssuesMn = [];
+      let allStrengthsMn = [];
+      let allIssuesJp = [];
+      let allStrengthsJp = [];
 
       try {
         for (let b = 0; b < totalBatches; b++) {
@@ -546,8 +579,10 @@
 
           const batchResult = await analyzeBatch(apiKey, model, property, area, b + 1, totalBatches, compressed);
           if (typeof batchResult.score === "number") scores.push(batchResult.score);
-          if (Array.isArray(batchResult.issues)) allIssues.push(...batchResult.issues);
-          if (Array.isArray(batchResult.strengths)) allStrengths.push(...batchResult.strengths);
+          if (Array.isArray(batchResult.issues_mn)) allIssuesMn.push(...batchResult.issues_mn);
+          if (Array.isArray(batchResult.strengths_mn)) allStrengthsMn.push(...batchResult.strengths_mn);
+          if (Array.isArray(batchResult.issues_jp)) allIssuesJp.push(...batchResult.issues_jp);
+          if (Array.isArray(batchResult.strengths_jp)) allStrengthsJp.push(...batchResult.strengths_jp);
         }
 
         progressFill.style.width = "100%";
@@ -557,38 +592,57 @@
           ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
           : 0;
 
-        const uniqueIssues = [...new Set(allIssues)].filter(Boolean);
-        const uniqueStrengths = [...new Set(allStrengths)].filter(Boolean);
+        const uniqueIssuesMn = [...new Set(allIssuesMn)].filter(Boolean);
+        const uniqueStrengthsMn = [...new Set(allStrengthsMn)].filter(Boolean);
+        const uniqueIssuesJp = [...new Set(allIssuesJp)].filter(Boolean);
+        const uniqueStrengthsJp = [...new Set(allStrengthsJp)].filter(Boolean);
 
         const dateStr = new Date().toLocaleString("ja-JP", { hour12: false });
-        const statusText = finalScore >= 90 ? "✅ Тэнцсэн (Маш сайн)" : finalScore >= 75 ? "⚠️ Хэвийн (Бага засвар)" : "❌ Дахин цэвэрлэх шаардлагатай";
+        const statusMn = finalScore >= 90 ? "✅ Тэнцсэн (Маш сайн)" : finalScore >= 75 ? "⚠️ Хэвийн (Бага засвар)" : "❌ Дахин цэвэрлэх шаардлагатай";
+        const statusJp = finalScore >= 90 ? "✅ 合格（非常に良好）" : finalScore >= 75 ? "⚠️ 概ね良好（軽微な修正）" : "❌ 再清掃が必要";
 
         resultMeta.textContent = `${property} • ${total} зураг • ${dateStr}`;
-        resultStatus.textContent = statusText;
+        resultStatus.textContent = statusMn;
         resultScore.textContent = `${finalScore}%`;
 
-        issuesList.innerHTML = uniqueIssues.length
-          ? uniqueIssues.map((x) => `<li>${x}</li>`).join("")
+        issuesList.innerHTML = uniqueIssuesMn.length
+          ? uniqueIssuesMn.map((x) => `<li>${x}</li>`).join("")
           : "<li>Ноцтой алдаа илэрсэнгүй.</li>";
 
-        strengthsList.innerHTML = uniqueStrengths.length
-          ? uniqueStrengths.map((x) => `<li>${x}</li>`).join("")
+        strengthsList.innerHTML = uniqueStrengthsMn.length
+          ? uniqueStrengthsMn.map((x) => `<li>${x}</li>`).join("")
           : "<li>Ерөнхий цэвэрлэгээний түвшин хангалттай байна.</li>";
 
-        const reportLines = [
+        lastReportMn = [
           `【Hachi QC Тайлан】`,
           `📍 Обьект: ${property}`,
           `🗂 Хэсэг: ${area}`,
-          `📊 Оноо: ${finalScore}% (${statusText})`,
+          `📊 Оноо: ${finalScore}% (${statusMn})`,
           `🖼 Зураг: ${total} ширхэг`,
           ``,
           `⚠️ Засах зүйлс:`,
-          uniqueIssues.length ? uniqueIssues.map((x) => `• ${x}`).join("\n") : "• Ноцтой алдаа илэрсэнгүй.",
+          uniqueIssuesMn.length ? uniqueIssuesMn.map((x) => `• ${x}`).join("\n") : "• Ноцтой алдаа илэрсэнгүй.",
           ``,
           `✅ Сайн зүйлс:`,
-          uniqueStrengths.length ? uniqueStrengths.map((x) => `• ${x}`).join("\n") : "• Ерөнхий байдал сайн."
-        ];
-        lineReportText.textContent = reportLines.join("\n");
+          uniqueStrengthsMn.length ? uniqueStrengthsMn.map((x) => `• ${x}`).join("\n") : "• Ерөнхий байдал сайн."
+        ].join("\n");
+
+        lastReportJp = [
+          `【Hachi QC 清掃品質レポート】`,
+          `📍 物件: ${propertyJp}`,
+          `🗂 対象: ${areaJp}`,
+          `📊 スコア: ${finalScore}%（${statusJp}）`,
+          `🖼 写真: ${total}枚`,
+          ``,
+          `⚠️ 改善が必要な点:`,
+          uniqueIssuesJp.length ? uniqueIssuesJp.map((x) => `・${x}`).join("\n") : "・重大な不備はありません。",
+          ``,
+          `✅ 良い点:`,
+          uniqueStrengthsJp.length ? uniqueStrengthsJp.map((x) => `・${x}`).join("\n") : "・全体的に良好です。"
+        ].join("\n");
+
+        currentLineLang = "jp";
+        updateLineReportView();
         resultCard.style.display = "block";
 
         const history = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
