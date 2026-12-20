@@ -71,6 +71,30 @@
       background: var(--gold-dim); border: 1px solid var(--gold);
       font-size: 12px; color: var(--gold); font-weight: 600;
     }
+    .baseline-bar {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .baseline-bar.active {
+      border-color: rgba(46, 204, 113, 0.45);
+      background: rgba(46, 204, 113, 0.08);
+    }
+    .baseline-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-mini {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .btn-mini:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-mini.danger { color: #ffb4ac; border-color: rgba(231, 76, 60, 0.45); }
     .upload-zone {
       display: block; border: 1.5px dashed var(--border); border-radius: 14px;
       padding: 18px 14px; text-align: center; background: rgba(255, 255, 255, 0.015);
@@ -213,6 +237,13 @@
         <input id="roomInput" type="text" placeholder="Жишээ: Lafitte 101, 3F, Shimomaruko CA, FULL..." />
         <div class="qr-badge" id="qrBadge"></div>
       </div>
+      <div class="baseline-bar" id="baselineBar">
+        <span id="baselineStatusText">📐 Жишиг (AFTER): шалгаж байна...</span>
+        <div class="baseline-actions">
+          <button type="button" class="btn-mini" id="refreshBaselineBtn">Шалгах</button>
+          <button type="button" class="btn-mini danger" id="deleteBaselineBtn">Устгах</button>
+        </div>
+      </div>
     </section>
 
     <section class="card">
@@ -220,12 +251,15 @@
       <input id="photoInput" type="file" accept="image/*" multiple hidden />
       <label class="upload-zone" id="uploadZone" for="photoInput">
         <div style="font-size: 20px; font-weight: 700; color: var(--gold);">+ Зургууд сонгох</div>
-        <p>Цэвэрлэгээ дууссаны дараах (after) зургуудыг оруулна уу • 8 зурагтай багц</p>
+        <p>Цэвэрлэгээ дууссаны дараах (after) зургуудыг оруулна уу • 8 зурагтай багц • Жишигт 1–4 зураг</p>
       </label>
 
       <div class="row-actions">
         <span id="photoCountLabel" style="font-size: 13px; color: var(--muted);">0 зураг сонгогдсон</span>
-        <button class="btn-secondary" id="clearPhotosBtn" type="button">Бүгдийг цэвэрлэх</button>
+        <div class="baseline-actions">
+          <button class="btn-secondary" id="saveBaselineBtn" type="button" disabled>📌 Жишиг болгож хадгалах (SETREF)</button>
+          <button class="btn-secondary" id="clearPhotosBtn" type="button">Бүгдийг цэвэрлэх</button>
+        </div>
       </div>
 
       <div class="thumbs" id="thumbsGrid"></div>
@@ -300,26 +334,32 @@
 
   <script>
     const PROXY_URL = "https://hachi-qc-proxy.josephmgl.workers.dev";
+    const BASELINE_URL = `${PROXY_URL}/baseline`;
     const DEFAULT_MODEL = "gemini-3.5-flash-lite";
     const STORAGE_HISTORY = "hachi_qc_history";
     const STORAGE_DRAFT = "hachi_qc_draft";
     const MAX_PHOTOS = 60;
     const BATCH_SIZE = 8;
+    const MAX_BASELINE_PHOTOS = 4;
 
     let selectedFiles = [];
     let currentLineLang = "jp";
     let lastReportMn = "";
     let lastReportJp = "";
     let isAuditing = false;
+    let isBaselineBusy = false;
     let reportSharedOrCopied = false;
     let failedBatchIndices = [];
+    let baselineRequestSeq = 0;
+    let lastBaselineInfo = { exists: false, meta: null };
     let draftState = {
       property: "",
       room: "",
       area: "",
       totalBatches: 0,
       completedBatches: {},
-      modelsUsed: [],
+      modelsByBatch: {},
+      baselineCountsByBatch: {},
       updatedAt: ""
     };
 
@@ -327,6 +367,11 @@
     const areaSelect = document.getElementById("areaSelect");
     const roomInput = document.getElementById("roomInput");
     const qrBadge = document.getElementById("qrBadge");
+    const baselineBar = document.getElementById("baselineBar");
+    const baselineStatusText = document.getElementById("baselineStatusText");
+    const refreshBaselineBtn = document.getElementById("refreshBaselineBtn");
+    const deleteBaselineBtn = document.getElementById("deleteBaselineBtn");
+    const saveBaselineBtn = document.getElementById("saveBaselineBtn");
     const photoInput = document.getElementById("photoInput");
     const uploadZone = document.getElementById("uploadZone");
     const photoCountLabel = document.getElementById("photoCountLabel");
@@ -401,6 +446,15 @@
       "その他": "Бусад"
     };
 
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function formatJstDateTime(date = new Date()) {
       return new Intl.DateTimeFormat("ja-JP", {
         timeZone: "Asia/Tokyo",
@@ -422,6 +476,136 @@
       }
       saveStatusBadge.textContent = label;
       saveStatusBadge.style.display = "inline-block";
+    }
+
+    function syncActionButtons() {
+      const hasPhotos = selectedFiles.length > 0;
+      runAuditBtn.disabled = !hasPhotos || isAuditing || isBaselineBusy;
+      saveBaselineBtn.disabled = !hasPhotos || isAuditing || isBaselineBusy;
+      refreshBaselineBtn.disabled = isAuditing || isBaselineBusy;
+      deleteBaselineBtn.disabled = isAuditing || isBaselineBusy || !lastBaselineInfo.exists;
+    }
+
+    async function refreshBaselineStatus() {
+      const seq = ++baselineRequestSeq;
+      const property = propertySelect.value;
+      const room = roomInput.value.trim();
+      baselineStatusText.textContent = "📐 Жишиг (AFTER): шалгаж байна...";
+
+      try {
+        const qs = new URLSearchParams({ property, room });
+        const res = await fetch(`${BASELINE_URL}?${qs.toString()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const info = await res.json();
+        if (seq !== baselineRequestSeq) return info;
+
+        lastBaselineInfo = info;
+
+        if (info.exists && info.meta) {
+          const srcLabel = info.meta.source === "line" ? "LINE" : "Web";
+          baselineStatusText.textContent =
+            `📐 Жишиг (AFTER): бүртгэлтэй (${info.meta.count} зураг • ${srcLabel} • ${info.meta.updatedAtJst})`;
+          baselineBar.classList.add("active");
+        } else {
+          baselineStatusText.textContent = "📐 Жишиг (AFTER): бүртгэлгүй (ерөнхий үнэлгээ)";
+          baselineBar.classList.remove("active");
+        }
+        syncActionButtons();
+        return info;
+      } catch {
+        if (seq !== baselineRequestSeq) return null;
+        lastBaselineInfo = { exists: false, meta: null };
+        baselineStatusText.textContent = "📐 Жишиг (AFTER): статус шалгаж чадсангүй";
+        baselineBar.classList.remove("active");
+        syncActionButtons();
+        return null;
+      }
+    }
+
+    async function saveBaseline() {
+      if (!selectedFiles.length || isAuditing || isBaselineBusy) return;
+      clearTimeout(roomDebounce);
+      hideError();
+
+      const property = propertySelect.value;
+      const room = roomInput.value.trim();
+      const countToSave = Math.min(selectedFiles.length, MAX_BASELINE_PHOTOS);
+      const targetLabel = room ? `${property} (${room})` : property;
+
+      if (!confirm(`${targetLabel} дээр эхний ${countToSave} зургийг AFTER жишиг (SETREF) болгож хадгалах уу?`)) {
+        return;
+      }
+
+      isBaselineBusy = true;
+      syncActionButtons();
+      progressBox.style.display = "block";
+      progressText.textContent = `Жишиг зураг (${countToSave} ширхэг) шахаж байна...`;
+      progressFill.style.width = "35%";
+
+      try {
+        const images = [];
+        for (let i = 0; i < countToSave; i++) {
+          images.push(await compressImage(selectedFiles[i].file));
+        }
+
+        progressText.textContent = "Cloudflare KV руу жишиг хадгалж байна...";
+        progressFill.style.width = "80%";
+
+        const res = await fetch(BASELINE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ property, room, images })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        progressFill.style.width = "100%";
+        progressText.textContent = `Жишиг хадгалагдлаа: ${data.label_jp || targetLabel} (${data.meta?.count || countToSave}枚)`;
+        await refreshBaselineStatus();
+      } catch (err) {
+        showError(`Жишиг хадгалахад алдаа гарлаа: ${err.message}`);
+      } finally {
+        isBaselineBusy = false;
+        syncActionButtons();
+      }
+    }
+
+    async function deleteBaseline() {
+      if (isAuditing || isBaselineBusy) return;
+      clearTimeout(roomDebounce);
+      hideError();
+
+      const info = await refreshBaselineStatus();
+      if (!info?.exists) return;
+
+      const property = propertySelect.value;
+      const room = roomInput.value.trim();
+      const targetLabel = room ? `${property} (${room})` : property;
+
+      if (!confirm(`${targetLabel} дээрх хадгалсан AFTER жишгийг устгах уу?`)) {
+        return;
+      }
+
+      isBaselineBusy = true;
+      syncActionButtons();
+
+      try {
+        const res = await fetch(BASELINE_URL, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ property, room })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await refreshBaselineStatus();
+      } catch (err) {
+        showError(`Жишиг устгахад алдаа гарлаа: ${err.message}`);
+      } finally {
+        isBaselineBusy = false;
+        syncActionButtons();
+      }
     }
 
     function applyUrlParams() {
@@ -470,6 +654,22 @@
     langJpBtn.addEventListener("click", () => { currentLineLang = "jp"; updateLineReportView(); });
     langMnBtn.addEventListener("click", () => { currentLineLang = "mn"; updateLineReportView(); });
 
+    let roomDebounce = null;
+    propertySelect.addEventListener("change", () => {
+      clearTimeout(roomDebounce);
+      refreshBaselineStatus();
+    });
+    roomInput.addEventListener("input", () => {
+      clearTimeout(roomDebounce);
+      roomDebounce = setTimeout(() => refreshBaselineStatus(), 350);
+    });
+    refreshBaselineBtn.addEventListener("click", () => {
+      clearTimeout(roomDebounce);
+      refreshBaselineStatus();
+    });
+    deleteBaselineBtn.addEventListener("click", () => deleteBaseline());
+    saveBaselineBtn.addEventListener("click", () => saveBaseline());
+
     function showError(msg) {
       errorBox.textContent = msg;
       errorBox.style.display = "block";
@@ -496,7 +696,8 @@
         area: "",
         totalBatches: 0,
         completedBatches: {},
-        modelsUsed: [],
+        modelsByBatch: {},
+        baselineCountsByBatch: {},
         updatedAt: ""
       };
       failedBatchIndices = [];
@@ -520,7 +721,8 @@
           area: parsed.area || "",
           totalBatches: parsed.totalBatches || 0,
           completedBatches: parsed.completedBatches || {},
-          modelsUsed: Array.isArray(parsed.modelsUsed) ? parsed.modelsUsed : [],
+          modelsByBatch: parsed.modelsByBatch || {},
+          baselineCountsByBatch: parsed.baselineCountsByBatch || {},
           updatedAt: parsed.updatedAt || ""
         };
 
@@ -565,7 +767,7 @@
         thumbsGrid.appendChild(wrap);
       });
       photoCountLabel.textContent = `${selectedFiles.length} зураг сонгогдсон`;
-      runAuditBtn.disabled = selectedFiles.length === 0 || isAuditing;
+      syncActionButtons();
     }
 
     function addFiles(fileList) {
@@ -701,7 +903,7 @@
         res = await fetch(PROXY_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model: DEFAULT_MODEL, payload })
+          body: JSON.stringify({ model: DEFAULT_MODEL, property, room, payload })
         });
 
         if (res.ok) break;
@@ -715,10 +917,12 @@
       }
 
       const modelUsed = res.headers.get("X-Hachi-Model") || DEFAULT_MODEL;
+      const baselineCount = Number(res.headers.get("X-Hachi-Baseline-Count") || "0");
       const data = await res.json();
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
       const parsed = safeParseModelJson(rawText);
       parsed._modelUsed = modelUsed;
+      parsed._baselineCount = baselineCount;
       return parsed;
     }
 
@@ -732,12 +936,13 @@
       items.slice(0, 10).forEach((it) => {
         const row = document.createElement("div");
         row.className = "history-item";
+        const refTag = it.baselineCount ? ` • 📐 ${escapeHtml(it.baselineCount)}枚` : "";
         row.innerHTML = `
           <div>
-            <strong>${it.property}</strong> • ${it.count} зураг<br/>
-            <span style="color: var(--muted); font-size: 11px;">${it.date} • ${it.area}</span>
+            <strong>${escapeHtml(it.property)}</strong> • ${escapeHtml(it.count)} зураг${refTag}<br/>
+            <span style="color: var(--muted); font-size: 11px;">${escapeHtml(it.date)} • ${escapeHtml(it.area)}</span>
           </div>
-          <div style="font-weight: 800; color: var(--gold);">${it.score}%</div>
+          <div style="font-weight: 800; color: var(--gold);">${escapeHtml(it.score)}%</div>
         `;
         historyList.appendChild(row);
       });
@@ -766,31 +971,37 @@
       const uniqueIssuesJp = [...new Set(allIssuesJp)].filter(Boolean);
       const uniqueStrengthsJp = [...new Set(allStrengthsJp)].filter(Boolean);
 
+      const modelsUsed = Object.values(draftState.modelsByBatch || {}).filter(Boolean);
+      const baselineCounts = Object.values(draftState.baselineCountsByBatch || {}).map((n) => Number(n) || 0);
+      const maxBaselineUsed = Math.max(0, ...baselineCounts);
       const dateStr = formatJstDateTime();
       const statusMn = finalScore >= 90 ? "✅ Тэнцсэн (Маш сайн)" : finalScore >= 75 ? "⚠️ Хэвийн (Бага засвар)" : "❌ Дахин цэвэрлэх шаардлагатай";
       const statusJp = finalScore >= 90 ? "✅ 合格（非常に良好）" : finalScore >= 75 ? "⚠️ 概ね良好（軽微な修正）" : "❌ 再清掃が必要";
 
-      const modelsLabel = draftState.modelsUsed.length
-        ? ` • Model: ${[...new Set(draftState.modelsUsed)].join(", ")}`
+      const modelsLabel = modelsUsed.length
+        ? ` • Model: ${[...new Set(modelsUsed)].join(", ")}`
         : "";
+      const refLabelMn = maxBaselineUsed ? ` • 📐 AFTER (${maxBaselineUsed} зураг)` : "";
+      const refLabelJp = maxBaselineUsed ? `AFTERあり（${maxBaselineUsed}枚比較）` : "なし";
       const partialLabel = isPartial ? " • ⚠️ ХЭСЭГЧИЛСЭН" : "";
 
-      resultMeta.textContent = `${fullPropertyMn} • ${total} зураг • ${dateStr}${modelsLabel}${partialLabel}`;
+      resultMeta.textContent = `${fullPropertyMn} • ${total} зураг • ${dateStr}${refLabelMn}${modelsLabel}${partialLabel}`;
       resultStatus.textContent = statusMn;
       resultScore.textContent = `${finalScore}%`;
 
       issuesList.innerHTML = uniqueIssuesMn.length
-        ? uniqueIssuesMn.map((x) => `<li>${x}</li>`).join("")
+        ? uniqueIssuesMn.map((x) => `<li>${escapeHtml(x)}</li>`).join("")
         : "<li>Ноцтой алдаа илэрсэнгүй.</li>";
 
       strengthsList.innerHTML = uniqueStrengthsMn.length
-        ? uniqueStrengthsMn.map((x) => `<li>${x}</li>`).join("")
+        ? uniqueStrengthsMn.map((x) => `<li>${escapeHtml(x)}</li>`).join("")
         : "<li>Ерөнхий цэвэрлэгээний түвшин хангалттай байна.</li>";
 
       lastReportMn = [
         `【Hachi QC Тайлан】`,
         `📍 Обьект: ${fullPropertyMn}`,
         `🗂 Хэсэг: ${area}`,
+        `📐 Жишиг: ${maxBaselineUsed ? `AFTER (${maxBaselineUsed} зураг)` : "Үгүй"}`,
         `📊 Оноо: ${finalScore}% (${statusMn})`,
         `🖼 Зураг: ${total} ширхэг`,
         `🕒 Огноо, цаг: ${dateStr}`,
@@ -806,6 +1017,7 @@
         `【Hachi QC 清掃品質レポート】`,
         `📍 物件: ${fullPropertyJp}`,
         `🗂 対象: ${areaJp}`,
+        `📐 基準: ${refLabelJp}`,
         `📊 スコア: ${finalScore}%（${statusJp}）`,
         `🖼 写真: ${total}枚`,
         `🕒 日時: ${dateStr}`,
@@ -823,13 +1035,21 @@
 
       if (recordHistory) {
         const history = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
-        history.unshift({ property: fullPropertyMn, area, count: total, score: finalScore, date: dateStr });
+        history.unshift({
+          property: fullPropertyMn,
+          area,
+          count: total,
+          score: finalScore,
+          baselineCount: maxBaselineUsed,
+          date: dateStr
+        });
         localStorage.setItem(STORAGE_HISTORY, JSON.stringify(history.slice(0, 20)));
         renderHistory();
       }
     }
 
     async function executeBatches(batchIndicesToRun) {
+      clearTimeout(roomDebounce);
       hideError();
       retryFailedBtn.style.display = "none";
 
@@ -863,15 +1083,16 @@
           area,
           totalBatches,
           completedBatches: {},
-          modelsUsed: [],
+          modelsByBatch: {},
+          baselineCountsByBatch: {},
           updatedAt: ""
         };
       }
 
       isAuditing = true;
-      runAuditBtn.disabled = true;
       newReportBtn.disabled = true;
       retryFailedBtn.disabled = true;
+      syncActionButtons();
       progressBox.style.display = "block";
       reportSharedOrCopied = false;
       setSaveBadge("");
@@ -899,8 +1120,9 @@
           const batchResult = await analyzeBatch(property, room, area, b + 1, totalBatches, compressed);
           draftState.completedBatches[b] = batchResult;
           if (batchResult._modelUsed) {
-            draftState.modelsUsed.push(batchResult._modelUsed);
+            draftState.modelsByBatch[b] = batchResult._modelUsed;
           }
+          draftState.baselineCountsByBatch[b] = batchResult._baselineCount || 0;
           saveDraft();
         } catch (err) {
           nextFailed.push(b);
@@ -945,7 +1167,7 @@
       isAuditing = false;
       newReportBtn.disabled = false;
       retryFailedBtn.disabled = false;
-      runAuditBtn.disabled = selectedFiles.length === 0;
+      syncActionButtons();
     }
 
     runAuditBtn.addEventListener("click", async () => {
@@ -1008,7 +1230,7 @@
       reportSharedOrCopied = true;
       setSaveBadge("✅ Shared");
       const url = `https://line.me/R/share?text=${encodeURIComponent(lineReportText.textContent)}`;
-      window.open(url, "_blank");
+      window.open(url, "_blank", "noopener,noreferrer");
     });
 
     newReportBtn.addEventListener("click", () => {
@@ -1020,6 +1242,7 @@
         if (!confirm(msg)) return;
       }
 
+      clearTimeout(roomDebounce);
       selectedFiles.forEach((item) => URL.revokeObjectURL(item.previewUrl));
       selectedFiles = [];
       lastReportMn = "";
@@ -1034,6 +1257,7 @@
       clearDraft();
       hideError();
       renderThumbs();
+      refreshBaselineStatus();
 
       progressBox.style.display = "none";
       progressFill.style.width = "0%";
@@ -1053,6 +1277,7 @@
     applyUrlParams();
     restoreDraftNotice();
     renderHistory();
+    refreshBaselineStatus();
   </script>
 </body>
 </html>
