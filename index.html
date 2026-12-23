@@ -703,7 +703,7 @@
       failedBatchIndices = [];
       retryFailedBtn.style.display = "none";
       draftBanner.style.display = "none";
-      draftBanner.textContent = "";
+      draftBanner.innerHTML = "";
       localStorage.removeItem(STORAGE_DRAFT);
     }
 
@@ -729,10 +729,15 @@
         const targetLabel = draftState.room
           ? `${draftState.property} (${draftState.room})`
           : draftState.property;
-        draftBanner.textContent =
-          `💾 Хадгалагдсан ноорог олдлоо: ${targetLabel} — ${doneCount}/${draftState.totalBatches || doneCount} багц дууссан (${draftState.updatedAt}). ` +
-          `Үргэлжлүүлэхийн тулд зургуудаа дахин сонгоод шалгана уу эсвэл "Шинэ тайлан бэлтгэх" дарна уу.`;
+        draftBanner.innerHTML =
+          `💾 Хадгалагдсан ноорог олдлоо: ${escapeHtml(targetLabel)} — ${doneCount}/${draftState.totalBatches || doneCount} багц дууссан (${escapeHtml(draftState.updatedAt)}). ` +
+          `Үргэлжлүүлэхийн тулд зургуудаа дахин сонгоод шалгана уу.` +
+          `<div style="margin-top:8px;"><button type="button" class="btn-mini danger" id="discardDraftBtn">Ноорог устгах</button></div>`;
         draftBanner.style.display = "block";
+        document.getElementById("discardDraftBtn").addEventListener("click", () => {
+          clearDraft();
+          hideError();
+        });
       } catch {
         localStorage.removeItem(STORAGE_DRAFT);
       }
@@ -1087,6 +1092,8 @@
           baselineCountsByBatch: {},
           updatedAt: ""
         };
+        draftBanner.style.display = "none";
+        draftBanner.innerHTML = "";
       }
 
       isAuditing = true;
